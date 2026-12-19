@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Eldoria
+{
+    [Serializable]
+    public sealed class AccountRecord
+    {
+        public string username;
+        public string email;
+        public string authUid;
+        public bool emailVerified;
+        public string salt;
+        public string passwordHash;
+        public int passwordHashVersion;
+    }
+
+    [Serializable]
+    public sealed class AccountFile
+    {
+        public List<AccountRecord> accounts = new List<AccountRecord>();
+    }
+
+    [Serializable]
+    public sealed class InventoryEntry
+    {
+        public string itemId;
+        public string displayName;
+        public int amount;
+
+        public InventoryEntry() { }
+        public InventoryEntry(string id, string name, int count)
+        {
+            itemId = id;
+            displayName = name;
+            amount = count;
+        }
+    }
+
+    [Serializable]
+    public sealed class MoneyTransaction
+    {
+        public long utcTicks;
+        public string description;
+        public int amount;
+        public int balanceAfter;
+    }
+
+    [Serializable]
+    public sealed class CoinTransaction
+    {
+        public string transactionId;
+        public string description;
+        public long utcTicks;
+        public int amount;
+        public int balanceAfter;
+    }
+
+    [Serializable]
+    public sealed class VehicleRecord
+    {
+        public string vehicleId;
+        public string displayName;
+        public string vehicleType;
+        public bool rented;
+        public long rentalExpiryUtcTicks;
+        public float parkedX;
+        public float parkedY;
+        public float parkedZ;
+    }
+
+    public static class EconomyConfig
+    {
+        // Change this value to tune the balance granted to new or migrated saves.
+        public const int StartingMoney = 650;
+    }
+
+    [Serializable]
+    public sealed class GameSave
+    {
+        public int saveVersion = 2;
+        public bool characterCreated;
+        public string characterName = "Wanderer";
+        public int skinTone;
+        public int hairStyle;
+        public int outfit;
+        public int level = 1;
+        public int experience;
+        public int coins = 25;
+        public int money = EconomyConfig.StartingMoney;
+        public float health = 100f;
+        public float stamina = 100f;
+        public float worldX;
+        public float worldY;
+        public float worldZ;
+        public float worldTime = 0.32f;
+        public bool questAccepted;
+        public bool questCompleted;
+        public bool deliveryJobAccepted;
+        public bool deliveryJobCompleted;
+        public int herbsCollected;
+        public List<string> completedMissions = new List<string>();
+        public List<MoneyTransaction> transactions = new List<MoneyTransaction>();
+        public List<CoinTransaction> coinTransactions = new List<CoinTransaction>();
+        public List<VehicleRecord> vehicles = new List<VehicleRecord>();
+        public List<InventoryEntry> inventory = new List<InventoryEntry>();
+
+        // The paid fare and route are committed together with the save so a resumed trip
+        // never charges a second ticket.
+        public int currentBusStop;
+        public bool busRideActive;
+        public bool busFarePaid;
+        public string busRideId;
+        public int busDestinationStop = -1;
+        public bool busDestinationCancelled;
+        public bool busDecisionPending;
+        public bool busApproachAnnounced;
+        public bool busAtStop = true;
+        public int busNextStop = 1;
+        public float busSegmentProgress;
+        public float busWorldX;
+        public float busWorldY;
+        public float busWorldZ;
+
+        public void EnsureDefaults()
+        {
+            // Saves written before the economy upgrade have no money field.
+            if (saveVersion < 1)
+            {
+                if (money <= 0) money = EconomyConfig.StartingMoney;
+                saveVersion = 1;
+            }
+            if (saveVersion < 2)
+            {
+                currentBusStop = 0;
+                busNextStop = 1;
+                busDestinationStop = -1;
+                busAtStop = true;
+                saveVersion = 2;
+            }
+            if (inventory == null) inventory = new List<InventoryEntry>();
+            if (completedMissions == null) completedMissions = new List<string>();
+            if (transactions == null) transactions = new List<MoneyTransaction>();
+            if (coinTransactions == null) coinTransactions = new List<CoinTransaction>();
+            if (vehicles == null) vehicles = new List<VehicleRecord>();
+            if (inventory.Count == 0)
+            {
+                inventory.Add(new InventoryEntry("potion", "Healing tonic", 2));
+                inventory.Add(new InventoryEntry("coin", "Silver coin", coins));
+            }
+            SyncCoinItem();
+            level = Mathf.Max(1, level);
+            money = Mathf.Max(0, money);
+            coins = Mathf.Max(0, coins);
+            currentBusStop = Mathf.Clamp(currentBusStop, 0, 2);
+            busNextStop = Mathf.Clamp(busNextStop, 0, 2);
+            busDestinationStop = busDestinationStop < 0 ? -1 : Mathf.Clamp(busDestinationStop, 0, 2);
+            busSegmentProgress = Mathf.Clamp01(busSegmentProgress);
+            health = Mathf.Clamp(health, 0f, 100f);
+            stamina = Mathf.Clamp(stamina, 0f, 100f);
+        }
+
+        public int Count(string id)
+        {
+            if (inventory == null) return 0;
+            for (int i = 0; i < inventory.Count; i++)
+                if (inventory[i].itemId == id) return inventory[i].amount;
+            return 0;
+        }
+
+        public void SetCoinBalance(int value)
+        {
+            coins = Mathf.Max(0, value);
+            SyncCoinItem();
+        }
+
+        private void SyncCoinItem()
+        {
+            if (inventory == null) inventory = new List<InventoryEntry>();
+            for (int i = 0; i < inventory.Count; i++)
+            {
+                if (inventory[i].itemId != "coin") continue;
+                if (coins <= 0) inventory.RemoveAt(i);
+                else inventory[i].amount = coins;
+                return;
+            }
+            if (coins > 0) inventory.Add(new InventoryEntry("coin", "Silver coin", coins));
+        }
+
+        public void AddItem(string id, string name, int amount)
+        {
+            if (amount <= 0) return;
+            if (inventory == null) inventory = new List<InventoryEntry>();
+            for (int i = 0; i < inventory.Count; i++)
+            {
+                if (inventory[i].itemId == id)
+                {
+                    inventory[i].amount += amount;
+                    return;
+                }
+            }
+            inventory.Add(new InventoryEntry(id, name, amount));
+        }
+
+        public bool RemoveItem(string id, int amount)
+        {
+            if (inventory == null) return false;
+            for (int i = 0; i < inventory.Count; i++)
+            {
+                if (inventory[i].itemId != id || inventory[i].amount < amount) continue;
+                inventory[i].amount -= amount;
+                if (inventory[i].amount == 0) inventory.RemoveAt(i);
+                return true;
+            }
+            return false;
+        }
+    }
+
+    public static class GameSettings
+    {
+        private const string SensitivityKey = "Eldoria.MouseSensitivity";
+        private const string VolumeKey = "Eldoria.MasterVolume";
+        private const string QualityKey = "Eldoria.HighQuality";
+
+        public static float Sensitivity
+        {
+            get { return PlayerPrefs.GetFloat(SensitivityKey, 2.2f); }
+            set { PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, 0.5f, 6f)); }
+        }
+        public static float Volume
+        {
+            get { return PlayerPrefs.GetFloat(VolumeKey, 0.8f); }
+            set { PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(value)); AudioListener.volume = Mathf.Clamp01(value); }
+        }
+        public static bool HighQuality
+        {
+            get { return PlayerPrefs.GetInt(QualityKey, 1) == 1; }
+            set
+            {
+                PlayerPrefs.SetInt(QualityKey, value ? 1 : 0);
+                QualitySettings.SetQualityLevel(value ? Mathf.Min(2, QualitySettings.names.Length - 1) : 0, true);
+                QualitySettings.vSyncCount = value ? 1 : 0;
+            }
+        }
+
+        public static void Apply()
+        {
+            Volume = Volume;
+            HighQuality = HighQuality;
+        }
+    }
+}

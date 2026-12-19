@@ -1,0 +1,738 @@
+using System;
+using UnityEngine;
+
+namespace Eldoria
+{
+    public static class GameWorldGenerator
+    {
+        private static readonly Vector2[] MainRoadNodes = {
+            new Vector2(4f,-18f), new Vector2(-7f,-60f), new Vector2(9f,-100f),
+            new Vector2(34f,-140f), new Vector2(53f,-187f), new Vector2(84f,-232f),
+            new Vector2(112f,-274f)
+        };
+        private static readonly int[] BusStopNodeIndices = { 0, 4, 6 };
+        private const float RoadPointLift = 0.03f;
+        private const float RoadRibbonLift = 0.04f;
+        private const float RoadHalfWidth = 2.7f;
+
+        public static int MainRoadPointCount { get { return MainRoadNodes.Length; } }
+        public static Vector3 MainRoadPoint(int index) { return RoadSurfacePoint(index); }
+
+        public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -9f), -9f);
+        public const float WorldEdge = 340f;
+
+        public static float Height(float x, float z)
+        {
+            float broad = Mathf.PerlinNoise((x + 860f) * 0.0032f, (z - 410f) * 0.0032f);
+            float fine = Mathf.PerlinNoise((x - 225f) * 0.015f, (z + 570f) * 0.015f);
+            float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) / WorldEdge;
+            float farHorizonRise = Mathf.Pow(Mathf.Clamp01((edge - 0.80f) / 0.20f), 1.6f) * 1.8f;
+            return -0.55f + (broad - 0.5f) * 2.7f + (fine - 0.5f) * 0.65f + farHorizonRise;
+        }
+
+        /// <summary>Returns the walking surface, including the raised road ribbon.</summary>
+        public static float GroundHeight(float x, float z)
+        {
+            Vector2 position = new Vector2(x, z);
+            float nearestDistanceSquared = float.MaxValue;
+            float roadHeight = 0f;
+            for (int i = 1; i < MainRoadNodes.Length; i++)
+            {
+                Vector2 a = MainRoadNodes[i - 1];
+                Vector2 b = MainRoadNodes[i];
+                Vector2 segment = b - a;
+                float t = Mathf.Clamp01(Vector2.Dot(position - a, segment) / segment.sqrMagnitude);
+                Vector2 nearest = a + segment * t;
+                float distanceSquared = (position - nearest).sqrMagnitude;
+                if (distanceSquared >= nearestDistanceSquared) continue;
+                nearestDistanceSquared = distanceSquared;
+                float aHeight = Height(a.x, a.y) + RoadPointLift + RoadRibbonLift;
+                float bHeight = Height(b.x, b.y) + RoadPointLift + RoadRibbonLift;
+                roadHeight = Mathf.Lerp(aHeight, bHeight, t);
+            }
+
+            return nearestDistanceSquared <= RoadHalfWidth * RoadHalfWidth
+                ? roadHeight
+                : Height(x, z);
+        }
+
+        public static Vector3 BusStopRoadPosition(int stopIndex)
+        {
+            return RoadSurfacePoint(BusStopNodeIndices[Mathf.Clamp(stopIndex, 0, BusStopNodeIndices.Length - 1)]);
+        }
+
+        public static float BusRouteSegmentLength(int fromStop, int toStop)
+        {
+            fromStop = Mathf.Clamp(fromStop, 0, BusStopNodeIndices.Length - 1);
+            toStop = Mathf.Clamp(toStop, 0, BusStopNodeIndices.Length - 1);
+            int fromNode = BusStopNodeIndices[fromStop];
+            int toNode = BusStopNodeIndices[toStop];
+            if (fromStop == BusStopNodeIndices.Length - 1 && toStop == 0)
+                return RoadDistanceAtNode(MainRoadNodes.Length - 1);
+            if (toNode >= fromNode) return RoadDistanceAtNode(toNode) - RoadDistanceAtNode(fromNode);
+            return RoadDistanceAtNode(MainRoadNodes.Length - 1);
+        }
+
+        public static Vector3 BusRoutePosition(int fromStop, int toStop, float progress)
+        {
+            fromStop = Mathf.Clamp(fromStop, 0, BusStopNodeIndices.Length - 1);
+            toStop = Mathf.Clamp(toStop, 0, BusStopNodeIndices.Length - 1);
+            progress = Mathf.Clamp01(progress);
+            int fromNode = BusStopNodeIndices[fromStop];
+            int toNode = BusStopNodeIndices[toStop];
+            float routeDistance;
+            if (fromStop == BusStopNodeIndices.Length - 1 && toStop == 0)
+                routeDistance = Mathf.Lerp(RoadDistanceAtNode(MainRoadNodes.Length - 1), 0f, progress);
+            else
+                routeDistance = Mathf.Lerp(RoadDistanceAtNode(fromNode), RoadDistanceAtNode(toNode), progress);
+            return RoadSurfacePositionAtDistance(routeDistance);
+        }
+
+        private static Vector3 RoadSurfacePoint(int node)
+        {
+            Vector2 p = MainRoadNodes[Mathf.Clamp(node, 0, MainRoadNodes.Length - 1)];
+            return new Vector3(p.x, Height(p.x, p.y) + RoadPointLift + RoadRibbonLift, p.y);
+        }
+
+        private static float RoadDistanceAtNode(int node)
+        {
+            float distance = 0f;
+            node = Mathf.Clamp(node, 0, MainRoadNodes.Length - 1);
+            for (int i = 1; i <= node; i++) distance += Vector2.Distance(MainRoadNodes[i - 1], MainRoadNodes[i]);
+            return distance;
+        }
+
+        private static Vector3 RoadSurfacePositionAtDistance(float distance)
+        {
+            float remaining = Mathf.Clamp(distance, 0f, RoadDistanceAtNode(MainRoadNodes.Length - 1));
+            for (int i = 1; i < MainRoadNodes.Length; i++)
+            {
+                float length = Vector2.Distance(MainRoadNodes[i - 1], MainRoadNodes[i]);
+                if (remaining <= length || i == MainRoadNodes.Length - 1)
+                    return Vector3.Lerp(RoadSurfacePoint(i - 1), RoadSurfacePoint(i), length > 0f ? remaining / length : 0f);
+                remaining -= length;
+            }
+            return RoadSurfacePoint(MainRoadNodes.Length - 1);
+        }
+
+        public static GameObject Create(GameBootstrap game)
+        {
+            GameObject root = new GameObject("Eldoria • Bagan temple plain");
+            root.AddComponent<GameWorldRuntime>().Initialize(game);
+            CreateTerrain(root.transform);
+            CreateRiver(root.transform);
+            CreateRoad(root.transform);
+            CreateVillage(root.transform, game);
+            ScatterTrees(root.transform);
+            ScatterGround(root.transform);
+            ScatterPickups(root.transform);
+            CreateEnemies(root.transform, game);
+            CreateLandmarks(root.transform);
+            CreateTransport(root.transform);
+            CreatePedestrians(root.transform);
+            return root;
+        }
+
+        private static void CreateTerrain(Transform root)
+        {
+            const int resolution = 145;
+            int vertexCount = resolution * resolution;
+            Vector3[] vertices = new Vector3[vertexCount];
+            Vector2[] uv = new Vector2[vertexCount];
+            int[] triangles = new int[(resolution - 1) * (resolution - 1) * 6];
+            int t = 0;
+            for (int z = 0; z < resolution; z++)
+            {
+                for (int x = 0; x < resolution; x++)
+                {
+                    float wx = Mathf.Lerp(-WorldEdge, WorldEdge, (float)x / (resolution - 1));
+                    float wz = Mathf.Lerp(-WorldEdge, WorldEdge, (float)z / (resolution - 1));
+                    int i = z * resolution + x;
+                    vertices[i] = new Vector3(wx, Height(wx, wz), wz);
+                    uv[i] = new Vector2((float)x / (resolution - 1) * 14f, (float)z / (resolution - 1) * 14f);
+                    if (x < resolution - 1 && z < resolution - 1)
+                    {
+                        // Keep the terrain faces pointing upward. The reversed winding
+                        // leaves the collider intact but makes the visible mesh disappear.
+                        triangles[t++] = i; triangles[t++] = i + resolution; triangles[t++] = i + 1;
+                        triangles[t++] = i + 1; triangles[t++] = i + resolution; triangles[t++] = i + resolution + 1;
+                    }
+                }
+            }
+            Mesh mesh = new Mesh { name = "Bagan dry-zone plain" };
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            GameObject terrain = new GameObject("Bagan plain • 680m x 680m");
+            terrain.transform.SetParent(root, false);
+            MeshFilter filter = terrain.AddComponent<MeshFilter>(); filter.sharedMesh = mesh;
+            MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = RuntimeMaterial.Create(new Color(0.66f, 0.53f, 0.34f), 0.02f);
+            terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
+            terrain.isStatic = true;
+        }
+
+        private static void CreateRiver(Transform root)
+        {
+            int segments = 50;
+            Vector3[] vertices = new Vector3[(segments + 1) * 2];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] indices = new int[segments * 6];
+            for (int i = 0; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                float z = Mathf.Lerp(285f, -300f, t);
+                float x = -178f + Mathf.Sin(t * Mathf.PI * 2.25f) * 72f + t * 94f;
+                Vector3 tangent = new Vector3(94f - 72f * Mathf.PI * 2.25f * Mathf.Cos(t * Mathf.PI * 2.25f) / 5.85f, 0f, -585f).normalized;
+                Vector3 side = Vector3.Cross(tangent, Vector3.up).normalized * 13f;
+                float y = Height(x, z) + 0.15f;
+                vertices[i * 2] = new Vector3(x, y, z) - side;
+                vertices[i * 2 + 1] = new Vector3(x, y + 0.08f, z) + side;
+                uv[i * 2] = new Vector2(0f, t * 22f); uv[i * 2 + 1] = new Vector2(1f, t * 22f);
+                if (i < segments)
+                {
+                    int a = i * 2;
+                    int k = i * 6;
+                    // Face the water surface upward so the top side renders from the bank.
+                    indices[k] = a; indices[k + 1] = a + 1; indices[k + 2] = a + 2;
+                    indices[k + 3] = a + 1; indices[k + 4] = a + 3; indices[k + 5] = a + 2;
+                }
+            }
+            Mesh mesh = new Mesh { name = "Ayeyarwady river ribbon" }; mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = indices; mesh.RecalculateNormals();
+            GameObject water = new GameObject("Ayeyarwady River"); water.transform.SetParent(root, false);
+            water.AddComponent<MeshFilter>().sharedMesh = mesh;
+            water.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.22f, 0.39f, 0.39f), 0.48f);
+        }
+
+        private static void CreateRoad(Transform root)
+        {
+            Vector3[] points = new Vector3[MainRoadNodes.Length];
+            for (int i = 0; i < points.Length; i++)
+                points[i] = new Vector3(MainRoadNodes[i].x, Height(MainRoadNodes[i].x, MainRoadNodes[i].y) + RoadPointLift, MainRoadNodes[i].y);
+            GameObject road = new GameObject("Bagan laterite road • temple plain"); road.transform.SetParent(root, false);
+            Mesh mesh = MakeRibbon(points, RoadHalfWidth * 2f, RoadRibbonLift);
+            road.AddComponent<MeshFilter>().sharedMesh = mesh;
+            road.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.48f, 0.32f, 0.19f), 0.02f);
+            road.AddComponent<MeshCollider>().sharedMesh = mesh;
+        }
+
+        private static Mesh MakeRibbon(Vector3[] points, float width, float yLift)
+        {
+            Vector3[] vertices = new Vector3[points.Length * 2];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[(points.Length - 1) * 6];
+            float distance = 0f;
+            for (int i = 0; i < points.Length; i++)
+            {
+                Vector3 direction = i == 0 ? points[1] - points[0] : i == points.Length - 1 ? points[i] - points[i - 1] : points[i + 1] - points[i - 1];
+                Vector3 side = Vector3.Cross(direction.normalized, Vector3.up).normalized * width * 0.5f;
+                Vector3 center = points[i] + Vector3.up * yLift;
+                vertices[i * 2] = center - side; vertices[i * 2 + 1] = center + side;
+                if (i > 0) distance += Vector3.Distance(points[i], points[i - 1]);
+                uv[i * 2] = new Vector2(0f, distance / 5f); uv[i * 2 + 1] = new Vector2(1f, distance / 5f);
+                if (i < points.Length - 1)
+                {
+                    int a = i * 2; int k = i * 6;
+                    triangles[k] = a; triangles[k + 1] = a + 1; triangles[k + 2] = a + 2;
+                    triangles[k + 3] = a + 1; triangles[k + 4] = a + 3; triangles[k + 5] = a + 2;
+                }
+            }
+            Mesh mesh = new Mesh { name = "Path mesh" }; mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals();
+            return mesh;
+        }
+
+        private static void CreateVillage(Transform root, GameBootstrap game)
+        {
+            Vector3[] houseSpots = { new Vector3(-19f, 0f, 4f), new Vector3(22f, 0f, 13f), new Vector3(14f, 0f, -28f) };
+            for (int i = 0; i < houseSpots.Length; i++) houseSpots[i].y = Height(houseSpots[i].x, houseSpots[i].z);
+            CreateHouse(root, "Nyaung U Bazaar", houseSpots[0], 0, "market", "Bazaar counter");
+            CreateHouse(root, "Ayeyarwady Teahouse", houseSpots[1], 1, "cafe", "Order tea and coffee");
+            CreateHouse(root, "Bagan Timber Residence", houseSpots[2], 2, null, null);
+            CreateWell(root, new Vector3(0f, Height(0f, 0f), 12f));
+            CreateLamp(root, new Vector3(-8f, Height(-8f, -12f), -12f));
+            CreateLamp(root, new Vector3(8f, Height(8f, -12f), -12f));
+
+            GameObject guide = new GameObject("Mara • Nyaung U guide"); guide.transform.SetParent(root, false);
+            guide.transform.position = new Vector3(2f, Height(2f, -2f), -2f);
+            PlayerAvatarFactory.Build(guide.transform, 1, 2, 3, true);
+            CapsuleCollider guideCollider = guide.AddComponent<CapsuleCollider>();
+            guideCollider.center = new Vector3(0f, 1.05f, 0f); guideCollider.height = 2.25f; guideCollider.radius = 0.48f; guideCollider.isTrigger = true;
+            WorldInteractable npc = guide.AddComponent<WorldInteractable>();
+            npc.kind = WorldInteractable.InteractionKind.Guide;
+            npc.title = "Mara, Nyaung U guide";
+            npc.description = "The Ayeyarwady banks are full of moonleaf after the rains. Gather three sprigs and I’ll show you the old road through the Bagan temple plain.";
+        }
+
+        private static void CreateHouse(Transform parent, string name, Vector3 position, int variant, string shopId, string shopPrompt)
+        {
+            GameObject house = new GameObject(name); house.transform.SetParent(parent, false); house.transform.position = position;
+            Color[] walls = { new Color(0.72f,0.55f,0.34f), new Color(0.64f,0.48f,0.30f), new Color(0.77f,0.65f,0.43f) };
+            Color wallColor = walls[variant % walls.Length];
+            Color teak = new Color(0.27f,0.15f,0.085f);
+            Color roofColor = variant == 1 ? new Color(0.31f,0.20f,0.12f) : new Color(0.24f,0.14f,0.085f);
+            // Timber posts, ochre infill, and layered pyatthat-style eaves give the
+            // usable bazaar and teahouse a Myanmar village silhouette.
+            Primitive(house.transform, "Teak floor", PrimitiveType.Cube, new Vector3(0f,-0.03f,0f), new Vector3(12f,0.06f,9f), new Color(0.36f,0.24f,0.14f), true);
+            Primitive(house.transform, "Back wall", PrimitiveType.Cube, new Vector3(0f,3.05f,-4.42f), new Vector3(12f,6f,0.18f), wallColor, true);
+            Primitive(house.transform, "Left wall", PrimitiveType.Cube, new Vector3(-5.92f,3.05f,0f), new Vector3(0.18f,6f,9f), wallColor, true);
+            Primitive(house.transform, "Right wall", PrimitiveType.Cube, new Vector3(5.92f,3.05f,0f), new Vector3(0.18f,6f,9f), wallColor, true);
+            Primitive(house.transform, "Front left wall", PrimitiveType.Cube, new Vector3(-4.05f,3.05f,4.42f), new Vector3(3.9f,6f,0.18f), wallColor, true);
+            Primitive(house.transform, "Front right wall", PrimitiveType.Cube, new Vector3(4.05f,3.05f,4.42f), new Vector3(3.9f,6f,0.18f), wallColor, true);
+            Primitive(house.transform, "Front lintel", PrimitiveType.Cube, new Vector3(0f,5.45f,4.42f), new Vector3(4.2f,1.2f,0.18f), wallColor, true);
+            Primitive(house.transform, "Lower pyatthat roof • front", PrimitiveType.Cube, new Vector3(0f,6.55f,-2.25f), new Vector3(14f,0.55f,5.3f), roofColor, true).transform.localRotation = Quaternion.Euler(-29f,0f,0f);
+            Primitive(house.transform, "Lower pyatthat roof • back", PrimitiveType.Cube, new Vector3(0f,6.55f,2.25f), new Vector3(14f,0.55f,5.3f), roofColor, true).transform.localRotation = Quaternion.Euler(29f,0f,0f);
+            Primitive(house.transform, "Upper pyatthat roof • front", PrimitiveType.Cube, new Vector3(0f,7.75f,-1.25f), new Vector3(8.3f,0.34f,3.1f), roofColor, false).transform.localRotation = Quaternion.Euler(-27f,0f,0f);
+            Primitive(house.transform, "Upper pyatthat roof • back", PrimitiveType.Cube, new Vector3(0f,7.75f,1.25f), new Vector3(8.3f,0.34f,3.1f), roofColor, false).transform.localRotation = Quaternion.Euler(27f,0f,0f);
+            Primitive(house.transform, "Teak ridge beam", PrimitiveType.Cube, new Vector3(0f,8.4f,0f), new Vector3(0.24f,0.24f,2.8f), teak, false);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Primitive(house.transform, "Carved teak corner post", PrimitiveType.Cylinder, new Vector3(side * 5.45f,1.6f,4.75f), new Vector3(0.16f,1.75f,0.16f), teak, true);
+                Primitive(house.transform, "Carved teak corner post", PrimitiveType.Cylinder, new Vector3(side * 5.45f,1.6f,-4.35f), new Vector3(0.16f,1.75f,0.16f), teak, true);
+                Primitive(house.transform, "Front veranda post", PrimitiveType.Cylinder, new Vector3(side * 4.7f,1.55f,5.25f), new Vector3(0.13f,1.65f,0.13f), teak, true);
+            }
+            Primitive(house.transform, "Veranda beam", PrimitiveType.Cube, new Vector3(0f,3.15f,5.23f), new Vector3(10f,0.18f,0.18f), teak, false);
+            Primitive(house.transform, "Veranda shade", PrimitiveType.Cube, new Vector3(0f,3.45f,5.05f), new Vector3(11f,0.22f,2f), roofColor, true);
+            GameObject hinge = new GameObject("Door hinge"); hinge.transform.SetParent(house.transform,false); hinge.transform.localPosition = new Vector3(-1.1f,0f,4.42f);
+            GameObject door = Primitive(hinge.transform,"Carved teak door",PrimitiveType.Cube,new Vector3(1.1f,1.4f,0f),new Vector3(2.15f,2.8f,0.18f),teak,true);
+            DoorToggle toggle = hinge.AddComponent<DoorToggle>(); toggle.doorPanel = door.transform; toggle.doorBlocker = door.GetComponent<Collider>();
+            SphereCollider prompt = hinge.AddComponent<SphereCollider>(); prompt.isTrigger = true; prompt.radius = 1.65f;
+            WorldInteractable doorAction = hinge.AddComponent<WorldInteractable>(); doorAction.kind = WorldInteractable.InteractionKind.Door; doorAction.title = "Timber house door";
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Primitive(house.transform,"Lattice window",PrimitiveType.Cube,new Vector3(side*4f,3.35f,4.62f),new Vector3(1.6f,1.55f,0.12f),new Color(0.22f,0.27f,0.22f),false);
+                Primitive(house.transform,"Window teak lintel",PrimitiveType.Cube,new Vector3(side*4f,4.18f,4.70f),new Vector3(1.82f,0.14f,0.10f),teak,false);
+                Primitive(house.transform,"Window teak sill",PrimitiveType.Cube,new Vector3(side*4f,2.52f,4.70f),new Vector3(1.82f,0.14f,0.10f),teak,false);
+                Primitive(house.transform,"Window lattice",PrimitiveType.Cube,new Vector3(side*4f,3.35f,4.70f),new Vector3(0.11f,1.55f,0.1f),teak,false);
+            }
+            Primitive(house.transform,"Teak bazaar counter",PrimitiveType.Cube,new Vector3(3.6f,0.72f,-1.1f),new Vector3(2.7f,1.25f,0.8f),new Color(0.36f,0.21f,0.11f),true);
+            Primitive(house.transform,"Low tea table",PrimitiveType.Cube,new Vector3(-2.7f,0.58f,0.4f),new Vector3(2.1f,0.16f,1.2f),new Color(0.42f,0.28f,0.16f),true);
+            Primitive(house.transform,"Timber shelf",PrimitiveType.Cube,new Vector3(0f,1.25f,-4.12f),new Vector3(3.7f,2.1f,0.38f),teak,true);
+            Primitive(house.transform,"Bed",PrimitiveType.Cube,new Vector3(-3.7f,0.55f,-2.9f),new Vector3(2.8f,0.5f,1.7f),new Color(0.53f,0.49f,0.38f),true);
+            GameObject lamp = new GameObject("Interior lantern"); lamp.transform.SetParent(house.transform,false); lamp.transform.localPosition = new Vector3(0f,4.6f,0f);
+            Light interiorLight = lamp.AddComponent<Light>(); interiorLight.type=LightType.Point; interiorLight.color=new Color(1f,0.75f,0.48f); interiorLight.intensity=0.85f; interiorLight.range=11f;
+            if (!string.IsNullOrEmpty(shopId))
+            {
+                GameObject counterAction = new GameObject(shopPrompt); counterAction.transform.SetParent(house.transform,false); counterAction.transform.localPosition = new Vector3(3.1f,0.7f,-0.35f);
+                SphereCollider shopRange = counterAction.AddComponent<SphereCollider>(); shopRange.isTrigger=true; shopRange.radius=1.8f;
+                WorldInteractable shop = counterAction.AddComponent<WorldInteractable>(); shop.kind=WorldInteractable.InteractionKind.Shop; shop.locationId=shopId; shop.title=shopPrompt;
+            }
+        }
+
+        private static void CreateWell(Transform parent, Vector3 position)
+        {
+            GameObject root = new GameObject("Village well"); root.transform.SetParent(parent, false); root.transform.position = position;
+            Primitive(root.transform, "Stone rim", PrimitiveType.Cylinder, new Vector3(0f, 0.7f, 0f), new Vector3(1.4f, 0.65f, 1.4f), new Color(0.48f,0.47f,0.42f), true);
+            Primitive(root.transform, "Water", PrimitiveType.Cylinder, new Vector3(0f, 1.25f, 0f), new Vector3(0.9f, 0.06f, 0.9f), new Color(0.12f,0.41f,0.49f), false);
+            Primitive(root.transform, "Well post", PrimitiveType.Cube, new Vector3(-1.1f, 1.9f, 0f), new Vector3(0.17f, 2.8f, 0.17f), new Color(0.32f,0.22f,0.14f), false);
+            Primitive(root.transform, "Well post", PrimitiveType.Cube, new Vector3(1.1f, 1.9f, 0f), new Vector3(0.17f, 2.8f, 0.17f), new Color(0.32f,0.22f,0.14f), false);
+            Primitive(root.transform, "Well beam", PrimitiveType.Cube, new Vector3(0f, 3.25f, 0f), new Vector3(2.5f, 0.15f, 0.18f), new Color(0.32f,0.22f,0.14f), false);
+        }
+
+        private static void CreateLamp(Transform parent, Vector3 position)
+        {
+            GameObject lamp = new GameObject("Village lantern"); lamp.transform.SetParent(parent, false); lamp.transform.position = position;
+            Primitive(lamp.transform, "Wood post", PrimitiveType.Cylinder, new Vector3(0f, 1.35f, 0f), new Vector3(0.12f, 1.35f, 0.12f), new Color(0.32f,0.22f,0.14f), true);
+            GameObject orb = Primitive(lamp.transform, "Warm lantern", PrimitiveType.Sphere, new Vector3(0f, 2.9f, 0f), new Vector3(0.42f,0.52f,0.42f), new Color(1f,0.69f,0.29f), false);
+            Light light = orb.AddComponent<Light>(); light.type = LightType.Point; light.color = new Color(1f, 0.68f, 0.35f); light.intensity = 1.7f; light.range = 12f;
+        }
+
+        private static void ScatterTrees(Transform root)
+        {
+            System.Random random = new System.Random(1707);
+            // Bagan is a dry plain with scattered shade trees and palms rather than a dense forest.
+            for (int i = 0; i < 128; i++)
+            {
+                float x = (float)(random.NextDouble() * 510.0 - 255.0);
+                float z = (float)(random.NextDouble() * 510.0 - 255.0);
+                if (x * x + z * z < 64f * 64f || Mathf.Abs(x) > 248f || Mathf.Abs(z) > 248f) continue;
+                if (Mathf.Abs(RiverCenterX(z) - x) < 19f) continue;
+                if (DistanceToRoad(new Vector2(x, z)) < 7f) continue;
+                GameObject tree = CreateTreeObject(root, i % 3 == 0);
+                tree.transform.position = new Vector3(x, Height(x, z), z);
+                float scale = (float)(0.72 + random.NextDouble() * 0.88);
+                tree.transform.localScale = new Vector3(scale, scale * (float)(0.9 + random.NextDouble() * 0.35), scale);
+                tree.transform.rotation = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
+            }
+        }
+
+        private static GameObject CreateTreeObject(Transform parent, bool palm)
+        {
+            GameObject tree = new GameObject(palm ? "Sugar palm" : "Dry-zone tamarind"); tree.transform.SetParent(parent, false);
+            Color bark = new Color(0.31f,0.21f,0.13f);
+            Color leaf = palm ? new Color(0.38f,0.43f,0.20f) : new Color(0.40f,0.40f,0.20f);
+            if (palm)
+            {
+                Primitive(tree.transform, "Ringed palm trunk", PrimitiveType.Cylinder, new Vector3(0f,3.1f,0f), new Vector3(0.26f,3.2f,0.26f), bark, true);
+                Primitive(tree.transform, "Crown", PrimitiveType.Sphere, new Vector3(0f,6.1f,0f), new Vector3(0.65f,0.45f,0.65f), new Color(0.55f,0.43f,0.21f), false);
+                for (int i = 0; i < 9; i++)
+                {
+                    float angle = i * 40f;
+                    GameObject frond = Primitive(tree.transform, "Palm frond", PrimitiveType.Sphere, new Vector3(0f,6.0f,0f), new Vector3(0.42f,0.12f,3.1f), leaf, false);
+                    frond.transform.localRotation = Quaternion.Euler(20f, angle, -22f);
+                }
+                return tree;
+            }
+            Primitive(tree.transform, "Tamarind trunk", PrimitiveType.Cylinder, new Vector3(0f,2.8f,0f), new Vector3(0.36f,2.9f,0.36f), bark, true);
+            Primitive(tree.transform, "Canopy branch", PrimitiveType.Cylinder, new Vector3(-0.72f,4.7f,0f), new Vector3(0.16f,1.35f,0.16f), bark, false).transform.localRotation = Quaternion.Euler(0f,0f,48f);
+            Primitive(tree.transform, "Canopy branch", PrimitiveType.Cylinder, new Vector3(0.72f,4.8f,0.2f), new Vector3(0.15f,1.35f,0.15f), bark, false).transform.localRotation = Quaternion.Euler(0f,0f,-45f);
+            Primitive(tree.transform, "Open shade canopy", PrimitiveType.Sphere, new Vector3(0f,5.4f,0f), new Vector3(4.4f,1.8f,4.0f), leaf, false);
+            Primitive(tree.transform, "Canopy cluster", PrimitiveType.Sphere, new Vector3(-1.3f,5.15f,0.3f), new Vector3(2.4f,1.35f,2.0f), Color.Lerp(leaf, new Color(0.68f,0.51f,0.25f), 0.18f), false);
+            Primitive(tree.transform, "Canopy cluster", PrimitiveType.Sphere, new Vector3(1.25f,5.25f,-0.4f), new Vector3(2.5f,1.45f,2.2f), Color.Lerp(leaf, Color.white, 0.06f), false);
+            return tree;
+        }
+
+        private static void ScatterGround(Transform root)
+        {
+            System.Random random = new System.Random(803);
+            for (int i = 0; i < 72; i++)
+            {
+                float x = (float)(random.NextDouble() * 420.0 - 210.0);
+                float z = (float)(random.NextDouble() * 420.0 - 210.0);
+                if (x * x + z * z < 50f * 50f || Mathf.Abs(RiverCenterX(z) - x) < 18f) continue;
+                Vector3 ground = new Vector3(x, Height(x,z), z);
+                if (i % 3 == 0)
+                {
+                    GameObject scrub = new GameObject("Dry grass and scrub"); scrub.transform.SetParent(root,false); scrub.transform.position = ground;
+                    Color dryGrass = new Color(0.62f,0.51f,0.28f);
+                    for (int blade = 0; blade < 4; blade++)
+                    {
+                        float angle = blade * 45f;
+                        GameObject stem = Primitive(scrub.transform,"Grass blade",PrimitiveType.Cube,new Vector3(0f,0.28f,0f),new Vector3(0.08f,0.62f,0.08f),dryGrass,false);
+                        stem.transform.localRotation = Quaternion.Euler(0f,angle,18f + blade * 3f);
+                    }
+                }
+                else
+                {
+                    GameObject brick = Primitive(root.transform,"Weathered brick fragment",PrimitiveType.Cube,new Vector3(x,ground.y + 0.12f,z),new Vector3(0.65f + (float)random.NextDouble()*0.75f,0.22f,0.38f + (float)random.NextDouble()*0.5f),new Color(0.53f,0.32f,0.22f),true);
+                    brick.transform.rotation = Quaternion.Euler(0f,(float)random.NextDouble()*180f,0f);
+                }
+            }
+        }
+
+        private static void ScatterPickups(Transform root)
+        {
+            System.Random random = new System.Random(4321);
+            for (int i = 0; i < 15; i++)
+            {
+                float z = (float)(random.NextDouble() * 210.0 - 170.0);
+                float bankSide = i % 2 == 0 ? -1f : 1f;
+                float x = RiverCenterX(z) + bankSide * (18f + (float)random.NextDouble() * 13f);
+                Vector3 position = new Vector3(x, Height(x, z) + 0.15f, z);
+                MakePickup(root, "Moonleaf", position, new Color(0.28f,0.75f,0.49f), "herb", "Moonleaf", 1);
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                float x = (float)(random.NextDouble() * 340.0 - 170.0);
+                float z = (float)(random.NextDouble() * 340.0 - 170.0);
+                if (x * x + z * z < 70f * 70f) x += 100f;
+                Vector3 position = new Vector3(x, Height(x,z) + 0.65f, z);
+                MakePickup(root, "Copper vein", position, new Color(0.70f,0.40f,0.22f), "copper", "Copper ore", 1);
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                float x = -45f + i * 12f;
+                float z = 28f + ((i % 2) * 8f);
+                Vector3 position = new Vector3(x, Height(x,z) + 0.35f, z);
+                MakePickup(root, "Wild berry", position, new Color(0.73f,0.22f,0.35f), "berry", "Wild berries", 1);
+            }
+        }
+
+        private static void MakePickup(Transform parent, string objectName, Vector3 position, Color color, string id, string displayName, int amount)
+        {
+            GameObject pickup = null;
+            if (id == "herb")
+            {
+                GameObject prefab = Resources.Load<GameObject>("Prefabs/Moonleaf");
+                if (prefab != null) pickup = UnityEngine.Object.Instantiate(prefab, parent);
+            }
+            if (pickup == null)
+            {
+                pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                pickup.transform.SetParent(parent, false);
+                pickup.transform.localScale = id == "herb" ? new Vector3(0.65f,0.42f,0.65f) : Vector3.one * 0.75f;
+                pickup.GetComponent<Renderer>().sharedMaterial = RuntimeMaterial.Create(color,0.24f);
+                SphereCollider collider = pickup.GetComponent<SphereCollider>(); collider.isTrigger = true;
+                pickup.AddComponent<WorldInteractable>();
+            }
+            pickup.name = objectName; pickup.transform.position = position;
+            WorldInteractable item = pickup.GetComponent<WorldInteractable>(); item.kind = WorldInteractable.InteractionKind.Pickup;
+            item.title = objectName; item.description = "Press E to collect"; item.itemId = id; item.itemName = displayName; item.amount = amount;
+        }
+
+        private static void CreateEnemies(Transform root, GameBootstrap game)
+        {
+            Vector3[] positions = { new Vector3(94f,0f,-220f), new Vector3(124f,0f,-244f), new Vector3(78f,0f,-266f), new Vector3(153f,0f,-207f) };
+            for (int i = 0; i < positions.Length; i++)
+            {
+                Vector3 p = positions[i]; p.y = Height(p.x, p.z);
+                GameObject enemy = new GameObject(i == 3 ? "Temple plain scout" : "Plain raider"); enemy.transform.SetParent(root, false); enemy.transform.position = p;
+                EnemyAI ai = enemy.AddComponent<EnemyAI>();
+                ai.Initialize(game, i == 3 ? "Temple plain scout" : "Plain raider", i == 3 ? new Color(0.48f,0.31f,0.20f) : new Color(0.48f,0.27f,0.20f), i == 3 ? 90 : 60);
+                ai.rewardXP = i == 3 ? 55 : 35;
+            }
+        }
+
+        private static void CreateLandmarks(Transform root)
+        {
+            CreatePagoda(root, "Ananda-inspired temple", new Vector3(-176f, Height(-176f,144f),144f), 17f, new Color(0.65f,0.38f,0.25f), false);
+            CreatePagoda(root, "Dhammayangyi-inspired temple", new Vector3(192f, Height(192f,104f),104f), 21f, new Color(0.60f,0.34f,0.23f), false);
+            CreatePagoda(root, "Shwezigon-inspired gilded zedi", new Vector3(-218f, Height(-218f,-88f),-88f), 14f, new Color(0.76f,0.56f,0.25f), true);
+            System.Random monuments = new System.Random(2026);
+            for (int i = 0; i < 18; i++)
+            {
+                float angle = i * 2.399f;
+                float radius = 85f + (i % 5) * 25f;
+                float x = Mathf.Cos(angle) * radius + 15f;
+                float z = Mathf.Sin(angle) * radius - 80f;
+                if (DistanceToRoad(new Vector2(x,z)) < 9f || Mathf.Abs(RiverCenterX(z)-x) < 24f) continue;
+                float size = 4.2f + (float)monuments.NextDouble() * 2.4f;
+                CreatePagoda(root, "Bagan brick stupa " + (i + 1), new Vector3(x,Height(x,z),z), size, new Color(0.61f,0.37f,0.25f), false);
+            }
+            Vector3 signPos = new Vector3(28f, Height(28f,-42f), -42f);
+            GameObject sign = new GameObject("Bagan temple plain marker"); sign.transform.SetParent(root, false); sign.transform.position = signPos;
+            Primitive(sign.transform,"Post",PrimitiveType.Cylinder,new Vector3(0f,1.25f,0f),new Vector3(0.13f,1.25f,0.13f),new Color(0.35f,0.25f,0.15f),true);
+            Primitive(sign.transform,"Board",PrimitiveType.Cube,new Vector3(0f,2.45f,0f),new Vector3(2.2f,0.75f,0.18f),new Color(0.48f,0.35f,0.21f),true);
+            WorldInteractable interactable = sign.AddComponent<WorldInteractable>(); interactable.kind = WorldInteractable.InteractionKind.Sign;
+            interactable.title = "Bagan temple plain"; interactable.description = "The old laterite road crosses the Ayeyarwady plain, between brick temples, stupas, and the shade of dry-zone palms.";
+        }
+
+        private static void CreatePagoda(Transform parent, string name, Vector3 position, float width, Color brickColor, bool gilded)
+        {
+            GameObject temple = new GameObject(name); temple.transform.SetParent(parent,false); temple.transform.position = position;
+            float unit = width / 8.5f;
+            Color brick = gilded ? new Color(0.65f,0.48f,0.24f) : brickColor;
+            Color trim = gilded ? new Color(0.88f,0.68f,0.30f) : new Color(0.72f,0.47f,0.30f);
+            Primitive(temple.transform,"Square brick plinth",PrimitiveType.Cube,new Vector3(0f,0.38f,0f),new Vector3(8.5f,0.76f,8.5f),brick,true);
+            Primitive(temple.transform,"First terrace",PrimitiveType.Cube,new Vector3(0f,0.95f,0f),new Vector3(7.3f,0.42f,7.3f),trim,true);
+            Primitive(temple.transform,"Second terrace",PrimitiveType.Cube,new Vector3(0f,1.38f,0f),new Vector3(6.2f,0.42f,6.2f),brick,true);
+            Primitive(temple.transform,"Upper terrace",PrimitiveType.Cube,new Vector3(0f,1.81f,0f),new Vector3(5.15f,0.42f,5.15f),trim,true);
+            Primitive(temple.transform,"Brick sanctuary",PrimitiveType.Cube,new Vector3(0f,3.35f,0f),new Vector3(4.2f,2.75f,4.2f),brick,true);
+            Primitive(temple.transform,"West recessed doorway",PrimitiveType.Cube,new Vector3(0f,2.7f,2.115f),new Vector3(1.05f,2.0f,0.06f),new Color(0.23f,0.16f,0.12f),false);
+            Primitive(temple.transform,"Doorway lintel",PrimitiveType.Cube,new Vector3(0f,3.78f,2.2f),new Vector3(1.5f,0.20f,0.18f),trim,false);
+            float[] tier = { 4.85f,5.26f,5.67f,6.08f,6.49f,6.90f };
+            float[] widthAt = { 4.65f,4.05f,3.48f,2.90f,2.34f,1.82f };
+            for (int i = 0; i < tier.Length; i++)
+                Primitive(temple.transform,"Stepped temple superstructure",PrimitiveType.Cube,new Vector3(0f,tier[i],0f),new Vector3(widthAt[i],0.48f,widthAt[i]),i % 2 == 0 ? brick : trim,false);
+            if (gilded)
+                Primitive(temple.transform,"Bell dome",PrimitiveType.Sphere,new Vector3(0f,7.85f,0f),new Vector3(1.75f,1.65f,1.75f),new Color(0.86f,0.64f,0.25f),false);
+            else
+            {
+                Primitive(temple.transform,"Bell dome drum",PrimitiveType.Cylinder,new Vector3(0f,7.42f,0f),new Vector3(1.28f,0.55f,1.28f),trim,false);
+                Primitive(temple.transform,"Bell dome",PrimitiveType.Sphere,new Vector3(0f,8.0f,0f),new Vector3(1.55f,1.45f,1.55f),brick,false);
+            }
+            Primitive(temple.transform,"Dome collar",PrimitiveType.Cylinder,new Vector3(0f,8.92f,0f),new Vector3(0.82f,0.22f,0.82f),trim,false);
+            Primitive(temple.transform,"Conical spire",PrimitiveType.Cylinder,new Vector3(0f,9.55f,0f),new Vector3(0.62f,0.82f,0.62f),gilded ? trim : brick,false);
+            Primitive(temple.transform,"Hti finial",PrimitiveType.Sphere,new Vector3(0f,10.18f,0f),new Vector3(0.24f,0.68f,0.24f),new Color(0.89f,0.68f,0.30f),false);
+            temple.transform.localScale = new Vector3(unit,unit,unit);
+        }
+
+        private static void CreateTransport(Transform root)
+        {
+            Vector3 garagePos = new Vector3(-30f, Height(-30f,-25f), -25f);
+            GameObject garage = new GameObject("Nyaung U Vehicle Yard • rentals and sales"); garage.transform.SetParent(root,false); garage.transform.position=garagePos;
+            Primitive(garage.transform,"Teak yard sign",PrimitiveType.Cube,new Vector3(0f,3.8f,0f),new Vector3(9f,0.45f,0.35f),new Color(0.39f,0.25f,0.14f),true);
+            Primitive(garage.transform,"Timber shade awning",PrimitiveType.Cube,new Vector3(0f,3.1f,2.8f),new Vector3(9f,0.3f,3.8f),new Color(0.58f,0.42f,0.24f),true);
+            Primitive(garage.transform,"Service counter",PrimitiveType.Cube,new Vector3(0f,0.6f,4.2f),new Vector3(3f,1.2f,1f),new Color(0.32f,0.22f,0.13f),true);
+            GameObject garagePrompt=new GameObject("Open vehicle showroom"); garagePrompt.transform.SetParent(garage.transform,false); garagePrompt.transform.localPosition=new Vector3(0f,0.8f,3f);
+            SphereCollider garageRange=garagePrompt.AddComponent<SphereCollider>(); garageRange.isTrigger=true; garageRange.radius=2f;
+            WorldInteractable garageAction=garagePrompt.AddComponent<WorldInteractable>(); garageAction.kind=WorldInteractable.InteractionKind.Garage; garageAction.title="Vehicle showroom";
+
+            for (int i=0;i<3;i++)
+            {
+                Vector3 stopPosition=WorldLocationCatalog.BusStop(i);
+                string stopName = WorldLocationCatalog.StopName(i);
+                GameObject stop=new GameObject(stopName + " bus stop"); stop.transform.SetParent(root,false); stop.transform.position=stopPosition;
+                Vector3 stopDirection=WorldLocationCatalog.RoutePosition(i,WorldLocationCatalog.NextStop(i),0.01f)-stopPosition;
+                stop.transform.rotation=Quaternion.LookRotation(new Vector3(stopDirection.x,0f,stopDirection.z).normalized,Vector3.up);
+                const float shelterSideOffset=3.9f;
+                Primitive(stop.transform,"Teak shelter roof",PrimitiveType.Cube,new Vector3(shelterSideOffset,2.35f,0f),new Vector3(3.6f,0.20f,2f),new Color(0.30f,0.19f,0.12f),true);
+                Primitive(stop.transform,"Raised shelter eave",PrimitiveType.Cube,new Vector3(shelterSideOffset,2.55f,0f),new Vector3(2.65f,0.14f,1.5f),new Color(0.52f,0.32f,0.19f),false);
+                for(int postX=-1;postX<=1;postX+=2)
+                    for(int postZ=-1;postZ<=1;postZ+=2)
+                        Primitive(stop.transform,"Timber shelter post",PrimitiveType.Cylinder,new Vector3(shelterSideOffset+postX*1.35f,1.12f,postZ*0.72f),new Vector3(0.11f,1.12f,0.11f),new Color(0.30f,0.20f,0.13f),true);
+                Primitive(stop.transform,"Waiting bench",PrimitiveType.Cube,new Vector3(shelterSideOffset,0.62f,-0.43f),new Vector3(1.8f,0.16f,0.48f),new Color(0.38f,0.24f,0.13f),true);
+                GameObject benchSitPoint=new GameObject("Bench sitting position"); benchSitPoint.transform.SetParent(stop.transform,false); benchSitPoint.transform.localPosition=new Vector3(shelterSideOffset,0f,-0.43f);
+                WorldSeat benchSeat=benchSitPoint.AddComponent<WorldSeat>(); benchSeat.sitPoint=benchSitPoint.transform; benchSeat.seatName=stopName+" bus stop bench";
+                GameObject benchStandPoint=new GameObject("Bench standing position"); benchStandPoint.transform.SetParent(stop.transform,false); benchStandPoint.transform.localPosition=new Vector3(shelterSideOffset,0f,0.95f); benchSeat.standPoint=benchStandPoint.transform;
+                Primitive(stop.transform,"Stop post",PrimitiveType.Cylinder,new Vector3(shelterSideOffset+1.65f,0.95f,0f),new Vector3(0.10f,0.95f,0.10f),new Color(0.34f,0.24f,0.14f),true);
+                Primitive(stop.transform,"Route marker",PrimitiveType.Cube,new Vector3(shelterSideOffset+1.65f,1.95f,0f),new Vector3(0.56f,0.52f,0.12f),new Color(0.88f,0.69f,0.32f),false);
+                GameObject prompt=new GameObject("Read bus timetable"); prompt.transform.SetParent(stop.transform,false); prompt.transform.localPosition=new Vector3(shelterSideOffset,0.3f,0f);
+                SphereCollider trigger=prompt.AddComponent<SphereCollider>(); trigger.isTrigger=true; trigger.radius=2f;
+                WorldInteractable action=prompt.AddComponent<WorldInteractable>(); action.kind=WorldInteractable.InteractionKind.BusStop; action.stopIndex=i; action.title="Bus timetable";
+            }
+
+            Vector3 firstStop=WorldLocationCatalog.BusStop(0);
+            GameObject bus=new GameObject("Bagan local shuttle • route A"); bus.transform.SetParent(root,false); bus.transform.position=firstStop-Vector3.up*0.2f;
+            Vector3 firstTravel=WorldLocationCatalog.RoutePosition(0,1,0.01f)-firstStop;
+            bus.transform.rotation=Quaternion.LookRotation(new Vector3(firstTravel.x,0f,firstTravel.z).normalized,Vector3.up);
+            Rigidbody busBody=bus.AddComponent<Rigidbody>(); busBody.isKinematic=true; busBody.useGravity=false;
+
+            // The shell has separate wall colliders so the right-side boarding door stays clear.
+            AddBusCollider(bus.transform,new Vector3(0f,0.28f,0f),new Vector3(2.12f,0.18f,5.9f));
+            AddBusCollider(bus.transform,new Vector3(0f,2.62f,0f),new Vector3(2.12f,0.16f,5.9f));
+            AddBusCollider(bus.transform,new Vector3(-1.08f,1.38f,-1.75f),new Vector3(0.14f,2.52f,2.4f));
+            AddBusCollider(bus.transform,new Vector3(-1.08f,1.38f,1.95f),new Vector3(0.14f,2.52f,2.05f));
+            AddBusCollider(bus.transform,new Vector3(1.08f,1.38f,-1.75f),new Vector3(0.14f,2.52f,2.4f));
+            AddBusCollider(bus.transform,new Vector3(1.08f,1.38f,2.05f),new Vector3(0.14f,2.52f,1.85f));
+            AddBusCollider(bus.transform,new Vector3(0f,1.38f,2.94f),new Vector3(2.12f,2.52f,0.14f));
+            AddBusCollider(bus.transform,new Vector3(0f,1.38f,-2.94f),new Vector3(2.12f,2.52f,0.14f));
+
+            Color busGreen=new Color(0.61f,0.69f,0.48f);
+            Color busDark=new Color(0.16f,0.29f,0.31f);
+            Color seatColor=new Color(0.34f,0.32f,0.22f);
+            Primitive(bus.transform,"Lower body and wheel arch",PrimitiveType.Cube,new Vector3(0f,0.78f,0f),new Vector3(2.25f,0.95f,6.05f),busGreen,false);
+            Primitive(bus.transform,"Roof cap",PrimitiveType.Cube,new Vector3(0f,2.7f,0f),new Vector3(2.3f,0.18f,6.15f),new Color(0.70f,0.73f,0.59f),false);
+            Primitive(bus.transform,"Front windshield",PrimitiveType.Cube,new Vector3(0f,1.96f,2.87f),new Vector3(1.91f,0.9f,0.035f),busDark,false);
+            Primitive(bus.transform,"Rear window",PrimitiveType.Cube,new Vector3(0f,1.95f,-2.87f),new Vector3(1.8f,0.78f,0.035f),busDark,false);
+            for(int side=-1;side<=1;side+=2)
+            {
+                for(int z=-2;z<=2;z++)
+                {
+                    float windowZ=z*0.83f;
+                    if(side==1 && windowZ>0.05f && windowZ<1.55f) continue;
+                    Primitive(bus.transform,"Passenger window",PrimitiveType.Cube,new Vector3(side*1.145f,1.95f,windowZ),new Vector3(0.035f,0.78f,0.69f),busDark,false);
+                    Primitive(bus.transform,"Window mullion",PrimitiveType.Cube,new Vector3(side*1.17f,1.95f,windowZ+0.39f),new Vector3(0.04f,0.84f,0.035f),busGreen,false);
+                }
+                for(int z=-1;z<=1;z+=2)
+                    Primitive(bus.transform,"Bus wheel",PrimitiveType.Cylinder,new Vector3(side*1.12f,0.42f,z*1.85f),new Vector3(0.48f,0.16f,0.48f),new Color(0.07f,0.08f,0.075f),false).transform.localRotation=Quaternion.Euler(0f,0f,90f);
+            }
+            Primitive(bus.transform,"Front bumper",PrimitiveType.Cube,new Vector3(0f,0.42f,3.03f),new Vector3(2.22f,0.22f,0.22f),new Color(0.20f,0.22f,0.20f),false);
+            Primitive(bus.transform,"Route display",PrimitiveType.Cube,new Vector3(0f,2.32f,2.91f),new Vector3(0.82f,0.24f,0.09f),new Color(0.11f,0.16f,0.13f),false);
+            Primitive(bus.transform,"Route badge",PrimitiveType.Cube,new Vector3(0f,1.03f,3.075f),new Vector3(0.72f,0.28f,0.035f),new Color(0.83f,0.67f,0.32f),false);
+            Primitive(bus.transform,"Interior aisle",PrimitiveType.Cube,new Vector3(0f,0.42f,-0.05f),new Vector3(0.72f,0.08f,4.9f),new Color(0.29f,0.28f,0.22f),false);
+            for(int row=0;row<4;row++)
+            {
+                float z=1.45f-row*1.05f;
+                for(int side=-1;side<=1;side+=2)
+                {
+                    float x=side*0.63f;
+                    Primitive(bus.transform,"Passenger seat cushion",PrimitiveType.Cube,new Vector3(x,0.62f,z),new Vector3(0.68f,0.16f,0.78f),seatColor,false);
+                    Primitive(bus.transform,"Passenger seat back",PrimitiveType.Cube,new Vector3(x,1.0f,z-0.32f),new Vector3(0.68f,0.68f,0.16f),seatColor,false);
+                    Primitive(bus.transform,"Seat grab rail",PrimitiveType.Cylinder,new Vector3(x,1.42f,z-0.2f),new Vector3(0.045f,0.25f,0.045f),new Color(0.70f,0.62f,0.38f),false);
+                }
+            }
+            for(int poleZ=-1;poleZ<=1;poleZ++)
+                Primitive(bus.transform,"Overhead handrail",PrimitiveType.Cylinder,new Vector3(0f,2.38f,poleZ*1.0f),new Vector3(0.055f,0.93f,0.055f),new Color(0.77f,0.66f,0.40f),false).transform.localRotation=Quaternion.Euler(0f,0f,90f);
+
+            GameObject doorGroup=new GameObject("Automatic passenger doors"); doorGroup.transform.SetParent(bus.transform,false);
+            GameObject frontLeaf=Primitive(doorGroup.transform,"Sliding door front leaf",PrimitiveType.Cube,new Vector3(1.16f,1.45f,1.08f),new Vector3(0.07f,1.95f,0.47f),new Color(0.15f,0.28f,0.31f),false);
+            GameObject rearLeaf=Primitive(doorGroup.transform,"Sliding door rear leaf",PrimitiveType.Cube,new Vector3(1.16f,1.45f,0.62f),new Vector3(0.07f,1.95f,0.47f),new Color(0.15f,0.28f,0.31f),false);
+            BusDoorAnimator doorAnimator=bus.AddComponent<BusDoorAnimator>(); doorAnimator.frontLeaf=frontLeaf.transform; doorAnimator.rearLeaf=rearLeaf.transform;
+
+            GameObject driverSeat=new GameObject("Driver seat"); driverSeat.transform.SetParent(bus.transform,false); driverSeat.transform.localPosition=new Vector3(0f,0.37f,2.12f);
+            Primitive(bus.transform,"Driver cushion",PrimitiveType.Cube,new Vector3(0f,0.62f,2.0f),new Vector3(0.72f,0.16f,0.65f),new Color(0.28f,0.29f,0.24f),false);
+            Primitive(bus.transform,"Steering wheel",PrimitiveType.Cylinder,new Vector3(0f,1.55f,2.38f),new Vector3(0.46f,0.055f,0.46f),new Color(0.08f,0.09f,0.08f),false);
+            Primitive(bus.transform,"Dashboard",PrimitiveType.Cube,new Vector3(0f,1.2f,2.66f),new Vector3(1.65f,0.34f,0.32f),new Color(0.17f,0.20f,0.18f),false);
+            CreateSeatedBusCharacter(bus.transform,"Shuttle driver",new Vector3(0f,0.37f,2.12f),1,0,1);
+            CreateSeatedBusCharacter(bus.transform,"Rider • Old Bagan",new Vector3(-0.63f,0.39f,1.1f),2,1,2);
+            CreateSeatedBusCharacter(bus.transform,"Rider • New Bagan",new Vector3(0.63f,0.39f,-0.25f),0,2,3);
+            CreateSeatedBusCharacter(bus.transform,"Rider • Nyaung U",new Vector3(-0.63f,0.39f,-1.36f),3,0,0);
+
+            GameObject passengerSeat=new GameObject("Passenger seat"); passengerSeat.transform.SetParent(bus.transform,false); passengerSeat.transform.localPosition=new Vector3(0.18f,0.07f,-1.95f);
+            Primitive(bus.transform,"Passenger cushion",PrimitiveType.Cube,new Vector3(0.18f,0.61f,-1.95f),new Vector3(0.68f,0.16f,0.7f),new Color(0.39f,0.34f,0.23f),false);
+            SphereCollider boardingRange=bus.AddComponent<SphereCollider>(); boardingRange.isTrigger=true; boardingRange.center=new Vector3(1.65f,0.85f,0.83f); boardingRange.radius=2.1f;
+            WorldInteractable boardingAction=bus.AddComponent<WorldInteractable>(); boardingAction.kind=WorldInteractable.InteractionKind.BusVehicle; boardingAction.title="Bagan route A shuttle"; boardingAction.description="Board when the doors open";
+            BusRouteVehicle routeBus=bus.AddComponent<BusRouteVehicle>(); routeBus.passengerSeat=passengerSeat.transform;
+        }
+
+        private static void AddBusCollider(Transform parent, Vector3 center, Vector3 size)
+        {
+            BoxCollider collider=parent.gameObject.AddComponent<BoxCollider>();
+            collider.center=center; collider.size=size;
+        }
+
+        private static void CreateSeatedBusCharacter(Transform bus, string name, Vector3 position, int skin, int hair, int outfit)
+        {
+            GameObject character=new GameObject(name); character.transform.SetParent(bus,false); character.transform.localPosition=position;
+            ProceduralAvatar avatar=PlayerAvatarFactory.Build(character.transform,skin,hair,outfit,true);
+            avatar.SetSeated(true);
+            character.AddComponent<SeatedBusCharacter>();
+        }
+
+        private static void CreatePedestrians(Transform root)
+        {
+            Vector3[][] routes=
+            {
+                new[] { new Vector3(-5f,0f,-14f),new Vector3(7f,0f,-13f),new Vector3(12f,0f,-4f),new Vector3(2f,0f,-1f) },
+                new[] { new Vector3(16f,0f,22f),new Vector3(27f,0f,20f),new Vector3(30f,0f,9f),new Vector3(19f,0f,7f) },
+                new[] { new Vector3(-24f,0f,13f),new Vector3(-13f,0f,20f),new Vector3(-5f,0f,11f),new Vector3(-16f,0f,3f) }
+            };
+            for(int i=0;i<routes.Length;i++)
+            {
+                GameObject walker=new GameObject("Nyaung U pedestrian " + (i+1)); walker.transform.SetParent(root,false);
+                Vector3 start=routes[i][0]; walker.transform.position=new Vector3(start.x,Height(start.x,start.z),start.z);
+                walker.AddComponent<AmbientWalker>().Initialize(routes[i],0,i+1);
+            }
+        }
+
+        private static GameObject Primitive(Transform parent, string name, PrimitiveType type, Vector3 localPosition, Vector3 localScale, Color color, bool collider)
+        {
+            GameObject obj = GameObject.CreatePrimitive(type); obj.name = name; obj.transform.SetParent(parent, false);
+            obj.transform.localPosition = localPosition; obj.transform.localScale = localScale;
+            obj.GetComponent<Renderer>().sharedMaterial = RuntimeMaterial.Create(color,0.08f);
+            if (!collider) { Collider c = obj.GetComponent<Collider>(); if (c != null) UnityEngine.Object.Destroy(c); }
+            return obj;
+        }
+
+        private static float RiverCenterX(float z)
+        {
+            float t = Mathf.InverseLerp(285f, -300f, z);
+            return -178f + Mathf.Sin(t * Mathf.PI * 2.25f) * 72f + t * 94f;
+        }
+
+        private static float DistanceToRoad(Vector2 point)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < MainRoadNodes.Length - 1; i++) best = Mathf.Min(best, DistanceToSegment(point, MainRoadNodes[i], MainRoadNodes[i + 1]));
+            return best;
+        }
+
+        private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
+        {
+            Vector2 delta = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(point - a, delta) / Mathf.Max(0.001f, delta.sqrMagnitude));
+            return Vector2.Distance(point, a + delta * t);
+        }
+    }
+
+    public sealed class GameWorldRuntime : MonoBehaviour
+    {
+        public GameBootstrap game;
+        private Light sun;
+        private Material skyMaterial;
+
+        public void Initialize(GameBootstrap owner) { game = owner; }
+
+        public void AddLighting(GameSave save)
+        {
+            GameObject lightObject = new GameObject("Sun • day and night"); lightObject.transform.SetParent(transform, false);
+            lightObject.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
+            sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
+            skyMaterial = new Material(Shader.Find("Skybox/Procedural"));
+            RenderSettings.skybox = skyMaterial;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.57f,0.48f,0.34f);
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.00072f;
+            AudioSource ambience=gameObject.AddComponent<AudioSource>();
+            ambience.clip=ProceduralAmbientAudio.CreateWind(); ambience.loop=true; ambience.volume=0.045f; ambience.spatialBlend=0f; ambience.Play();
+            UpdateLighting(save.worldTime);
+        }
+
+        private void Update()
+        {
+            if (game == null || !game.IsInWorld) return;
+            game.Save.worldTime = (game.Save.worldTime + Time.deltaTime / 720f) % 1f;
+            UpdateLighting(game.Save.worldTime);
+        }
+
+        private void UpdateLighting(float time)
+        {
+            float sunAngle = time * 360f - 90f;
+            sun.transform.rotation = Quaternion.Euler(sunAngle, 35f, 0f);
+            float daylight = Mathf.Clamp01((Mathf.Sin(time * Mathf.PI * 2f) + 0.13f) * 1.25f);
+            sun.intensity = Mathf.Lerp(0.13f, 1.18f, daylight);
+            sun.color = Color.Lerp(new Color(0.30f,0.39f,0.66f), new Color(1f,0.84f,0.61f), daylight);
+            RenderSettings.ambientLight = Color.Lerp(new Color(0.095f,0.13f,0.24f), new Color(0.57f,0.49f,0.37f), daylight);
+            RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.72f,0.61f,0.43f), daylight);
+            if (skyMaterial != null && skyMaterial.HasProperty("_SkyTint")) skyMaterial.SetColor("_SkyTint", Color.Lerp(new Color(0.35f,0.42f,0.70f), new Color(0.67f,0.77f,0.88f), daylight));
+        }
+    }
+}

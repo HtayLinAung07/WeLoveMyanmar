@@ -1,0 +1,256 @@
+using UnityEngine;
+
+namespace Eldoria
+{
+    [RequireComponent(typeof(CharacterController))]
+    public sealed class PlayerController : MonoBehaviour
+    {
+        public GameBootstrap game;
+        public Camera viewCamera;
+        public float walkSpeed = 3.2f;
+        public float runSpeed = 6.2f;
+        public float jumpHeight = 1.45f;
+        public float gravity = -23f;
+        public float pitch = 18f;
+        public bool IsDriving { get; private set; }
+
+        private CharacterController motor;
+        private ProceduralAvatar avatar;
+        private float verticalVelocity;
+        private float yaw;
+        private float cameraDistance = 6.5f;
+        private Vector3 cameraVelocity;
+        private float attackCooldown;
+        private WorldSeat activeSeat;
+        private Transform parentBeforeSitting;
+
+        public void Initialize(GameBootstrap owner, GameSave save, Camera cameraRef)
+        {
+            game = owner;
+            motor = GetComponent<CharacterController>();
+            viewCamera = cameraRef;
+            if (save != null)
+            {
+                pitch = 18f;
+                if (new Vector3(save.worldX, save.worldY, save.worldZ).sqrMagnitude > 20f)
+                    transform.position = new Vector3(save.worldX, save.worldY, save.worldZ);
+            }
+            yaw = transform.eulerAngles.y;
+            avatar = PlayerAvatarFactory.Build(transform, save.skinTone, save.hairStyle, save.outfit, false);
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        private void Update()
+        {
+            if (game == null) return;
+            if (!game.CanControl)
+            {
+                if (avatar != null) avatar.Animate(0f, false);
+                return;
+            }
+            float sensitivity = GameSettings.Sensitivity;
+            MobileTouchControls touch = game.TouchControls;
+            Vector2 look = touch != null ? touch.ConsumeLookDelta() : Vector2.zero;
+            yaw += Input.GetAxisRaw("Mouse X") * sensitivity * 2.5f + look.x * sensitivity * 0.10f;
+            pitch -= Input.GetAxisRaw("Mouse Y") * sensitivity * 2.0f + look.y * sensitivity * 0.10f;
+            pitch = Mathf.Clamp(pitch, -8f, 62f);
+            if (IsDriving)
+            {
+                avatar.Animate(0f, false);
+                if (Input.GetKeyDown(KeyCode.E) || (touch != null && touch.Consume(MobileTouchControls.Action.Interact)))
+                {
+                    if (game.HasActiveBusJourney) game.TryExitBusAtStop();
+                    else if (game.ActiveVehicle != null) game.ActiveVehicle.Exit();
+                }
+                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance + 1.3f);
+                return;
+            }
+            float scroll = Input.GetAxis("Mouse ScrollWheel");
+            if (Mathf.Abs(scroll) > 0.001f) cameraDistance = Mathf.Clamp(cameraDistance - scroll * 4f, 3.2f, 10f);
+            if (touch != null)
+            {
+                cameraDistance = Mathf.Clamp(cameraDistance - touch.ConsumePinchDelta() * 0.012f, 3.2f, 10f);
+                if (touch.Consume(MobileTouchControls.Action.ZoomIn)) cameraDistance = Mathf.Max(3.2f, cameraDistance - 0.75f);
+                if (touch.Consume(MobileTouchControls.Action.ZoomOut)) cameraDistance = Mathf.Min(10f, cameraDistance + 0.75f);
+            }
+
+            if ((Input.GetKeyDown(KeyCode.C) || (touch != null && touch.Consume(MobileTouchControls.Action.Sit))) && !avatar.IsSeated) Sit();
+            if ((Input.GetKeyDown(KeyCode.V) || (touch != null && touch.Consume(MobileTouchControls.Action.Stand))) && avatar.IsSeated) StandUp();
+            if (avatar.IsSeated)
+            {
+                avatar.Animate(0f, false);
+                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.B) || (touch != null && touch.Consume(MobileTouchControls.Action.Climb)))
+            {
+                avatar.PlayClimb();
+                game.ShowNotice("Climbing stairs.", 2f);
+            }
+
+            Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+            Vector3 right = Quaternion.Euler(0f, yaw, 0f) * Vector3.right;
+            Vector2 touchMove = touch != null ? touch.MovementInput : Vector2.zero;
+            float verticalInput = Mathf.Clamp(Input.GetAxisRaw("Vertical") + touchMove.y, -1f, 1f);
+            float horizontalInput = Mathf.Clamp(Input.GetAxisRaw("Horizontal") + touchMove.x, -1f, 1f);
+            Vector3 input = forward * verticalInput + right * horizontalInput;
+            input = Vector3.ClampMagnitude(input, 1f);
+            bool moving = input.sqrMagnitude > 0.01f;
+            bool running = moving && (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) || (touch != null && touch.RunHeld)) && game.Save.stamina > 1f;
+            float speed = running ? runSpeed : walkSpeed;
+            if (running) game.Save.stamina = Mathf.Max(0f, game.Save.stamina - 28f * Time.deltaTime);
+            else game.Save.stamina = Mathf.Min(100f, game.Save.stamina + (moving ? 15f : 23f) * Time.deltaTime);
+
+            if (motor.isGrounded)
+            {
+                if (verticalVelocity < 0f) verticalVelocity = -2.5f;
+                if (Input.GetButtonDown("Jump") || (touch != null && touch.Consume(MobileTouchControls.Action.Jump)))
+                {
+                    verticalVelocity = Mathf.Sqrt(jumpHeight * -2f * gravity);
+                    avatar.PlayJump();
+                }
+            }
+            verticalVelocity += gravity * Time.deltaTime;
+            Vector3 motion = input * speed + Vector3.up * verticalVelocity;
+            motor.Move(motion * Time.deltaTime);
+            // Keep the controller on the procedural heightmap even on platforms
+            // where a non-convex mesh collider misses a face during spawn.
+            float groundHeight = GameWorldGenerator.GroundHeight(transform.position.x, transform.position.z);
+            if (transform.position.y < groundHeight)
+            {
+                transform.position = new Vector3(transform.position.x, groundHeight, transform.position.z);
+                verticalVelocity = -2.5f;
+            }
+            if (moving)
+            {
+                Quaternion target = Quaternion.LookRotation(input, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, target, Time.deltaTime * 13f);
+            }
+            avatar.Animate(moving ? speed : 0f, running);
+
+            if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
+            attackCooldown -= Time.deltaTime;
+            if (Input.GetKeyDown(KeyCode.E) || (touch != null && touch.Consume(MobileTouchControls.Action.Interact)))
+            {
+                avatar.PlayGreeting();
+                game.TryInteract();
+            }
+            if ((Input.GetMouseButtonDown(0) || (touch != null && touch.Consume(MobileTouchControls.Action.Attack))) && attackCooldown <= 0f)
+            {
+                attackCooldown = 0.52f;
+                avatar.PlayAttack();
+                game.TryAttack(transform.position, transform.forward);
+            }
+        }
+
+        private void LateUpdate()
+        {
+            if (game == null || !game.CanControl || viewCamera == null) return;
+            UpdateCamera(yaw, pitch, cameraDistance);
+        }
+
+        public void EnsureGroundContact()
+        {
+            if (motor == null || !motor.enabled || IsDriving || (avatar != null && avatar.IsSeated)) return;
+            Vector3 position = transform.position;
+            float groundHeight = GameWorldGenerator.GroundHeight(position.x, position.z);
+            if (position.y >= groundHeight) return;
+            motor.enabled = false;
+            position.y = groundHeight;
+            transform.position = position;
+            motor.enabled = true;
+            verticalVelocity = -2.5f;
+        }
+
+        public void SetDriving(bool driving)
+        {
+            if (driving)
+            {
+                if (activeSeat != null) activeSeat.Release(this);
+                activeSeat = null;
+                parentBeforeSitting = null;
+            }
+            IsDriving = driving;
+            if (motor != null) motor.enabled = !driving;
+            if (avatar != null) { avatar.SetVisible(true); avatar.SetSeated(driving); }
+        }
+
+        private void Sit()
+        {
+            WorldSeat seat = WorldSeat.FindClosestAvailable(transform.position, 2.8f);
+            if (seat != null && seat.TryClaim(this))
+            {
+                activeSeat = seat;
+                parentBeforeSitting = transform.parent;
+                transform.SetParent(seat.SitPoint, false);
+                transform.localPosition = Vector3.zero;
+                transform.localRotation = Quaternion.identity;
+                if (motor != null) motor.enabled = false;
+                avatar.SetSeated(true);
+                game.ShowNotice("Sitting at the " + seat.seatName + ". Press V to stand.", 2.4f);
+                return;
+            }
+
+            // There is always a ground-sit fallback when no nearby seat is free.
+            parentBeforeSitting = transform.parent;
+            if (motor != null) motor.enabled = false;
+            avatar.SetSeated(true);
+            game.ShowNotice("No seat nearby. Sitting on the ground. Press V to stand.", 2.8f);
+        }
+
+        private void StandUp()
+        {
+            Vector3 standPosition = transform.position;
+            Quaternion standRotation = transform.rotation;
+            Transform restoreParent = parentBeforeSitting;
+
+            if (activeSeat != null)
+            {
+                Transform point = activeSeat.StandPoint;
+                if (point != null)
+                {
+                    standPosition = point.position;
+                    standRotation = point.rotation;
+                }
+                else standPosition += activeSeat.transform.forward * 0.9f;
+                activeSeat.Release(this);
+                activeSeat = null;
+            }
+
+            transform.SetParent(restoreParent, true);
+            transform.SetPositionAndRotation(standPosition, standRotation);
+            parentBeforeSitting = null;
+            avatar.SetSeated(false);
+            if (motor != null) motor.enabled = true;
+            verticalVelocity = -2.5f;
+        }
+
+        private void UpdateCamera(float targetYaw, float targetPitch, float distance)
+        {
+            Quaternion rotation = Quaternion.Euler(targetPitch, targetYaw, 0f);
+            Vector3 focus = transform.position + Vector3.up * 1.48f;
+            Vector3 wanted = focus - rotation * Vector3.forward * distance + Vector3.up * 0.18f;
+            Vector3 direction = wanted - focus;
+            if (Physics.SphereCast(focus, 0.22f, direction.normalized, out RaycastHit hit, direction.magnitude, ~0, QueryTriggerInteraction.Ignore))
+                wanted = focus + direction.normalized * Mathf.Max(0.8f, hit.distance - 0.18f);
+            viewCamera.transform.position = Vector3.SmoothDamp(viewCamera.transform.position, wanted, ref cameraVelocity, 0.045f);
+            viewCamera.transform.rotation = rotation;
+        }
+
+        public void TakeDamage(float amount)
+        {
+            if (game == null || !game.CanControl) return;
+            game.Save.health = Mathf.Max(0f, game.Save.health - amount);
+            if (game.Save.health <= 0f)
+            {
+                game.Save.health = 65f;
+                game.Save.SetCoinBalance(game.Save.coins - 10);
+                transform.position = GameWorldGenerator.SpawnPoint;
+                game.ShowNotice("You wake at the village well. 10 coins were lost.");
+            }
+        }
+
+        public void Heal(float amount) { if (game != null) game.Save.health = Mathf.Min(100f, game.Save.health + amount); }
+    }
+}
