@@ -86,6 +86,11 @@ namespace Eldoria.Editor
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                 throw new System.Exception("Web Build Support is not installed for this Unity Editor. Add Web Build Support in Unity Hub, then run this command again.");
 
+            // Ensure Unity switches to the installed Web module before building.
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL &&
+                !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+                throw new System.Exception("Could not switch the active build target to Web. Open Build Profiles and select Web, then retry.");
+
             GenerateIfMissing();
             PlayerSettings.companyName = "Eldoria Studio";
             PlayerSettings.productName = "Eldoria: The Verdant Reach";

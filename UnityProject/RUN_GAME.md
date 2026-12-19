@@ -1,5 +1,13 @@
 # Run and edit Eldoria
 
+## Play online and share with friends
+
+Open [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/) in a desktop browser, or share that link with friends. The WebGL player starts in the page after loading; create a local account or sign in to enter the game. Phones and tablets show touch controls.
+
+This is a single-player prototype. Each friend plays their own session and saves progress in their browser/device; players do not share a multiplayer world.
+
+Desktop controls: **WASD** move, mouse to look, mouse wheel to zoom, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause.
+
 ## Play the Windows build
 
 1. Open `C:\Users\Lin\OneDrive\Desktop\Game\Builds\Windows\Eldoria_Bagan.exe` in File Explorer, or run this from PowerShell:
@@ -32,7 +40,7 @@ Open the folder in Unity Hub, then open the entry scene and press Play. To open 
 
 The Unity Editor menu **Eldoria → Build Windows executable** writes the current game to `Builds\Windows\Eldoria_Bagan.exe`.
 
-The Unity Editor menu **Eldoria → Build Web for Vercel** writes a browser build to `Builds\WebGL`. Upload that build output—not the Unity project source—to the `welovemyanmar` repository, then connect that repository to Vercel with **Other** as the framework and `.` as the output directory.
+The Unity Editor menu **Eldoria → Build Web for Vercel** writes a browser build to `Builds\WebGL`. The public repository includes the published WebGL output at its root and Vercel compression headers in `vercel.json`. After rebuilding, copy the generated `index.html`, `Build`, and `TemplateData` into the repository root and push to `main` to redeploy.
 
 The Unity Editor menu **Eldoria → Build Android APK** writes `Builds\Android\Eldoria_Bagan.apk` when Android Build Support, Android SDK & NDK Tools, and OpenJDK are installed for this Unity Editor version.
 
