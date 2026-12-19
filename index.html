@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171410">
+  <meta name="description" content="WeLoveMyanmar presents Eldoria, a Bagan-inspired Unity open-world game project.">
+  <title>WeLoveMyanmar — Eldoria</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f6efe3; --muted:#c4b8a5; --gold:#e6b661; --line:#ffffff1c; --panel:#211d17; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#171410; color:var(--ink); font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    a { color:inherit; }
+    .wrap { width:min(1160px,calc(100% - 48px)); margin:auto; }
+    header { height:78px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); }
+    .brand { display:flex; align-items:center; gap:12px; text-decoration:none; font-weight:750; letter-spacing:.02em; }
+    .mark { display:grid; place-items:center; width:38px; height:38px; border:1px solid #e6b66177; border-radius:12px; color:var(--gold); font-size:13px; }
+    nav { display:flex; gap:26px; color:var(--muted); font-size:14px; }
+    nav a { text-decoration:none; } nav a:hover { color:var(--ink); }
+    .hero { min-height:625px; display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center; padding:68px 0 76px; }
+    .eyebrow { color:var(--gold); text-transform:uppercase; letter-spacing:.19em; font-size:11px; font-weight:750; }
+    h1 { max-width:650px; margin:20px 0; font-family:Georgia,"Times New Roman",serif; font-weight:500; font-size:clamp(46px,6vw,76px); line-height:1.02; letter-spacing:-.04em; }
+    .lead { max-width:540px; color:#d1c6b6; font-size:17px; line-height:1.75; }
+    .actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
+    .button { display:inline-flex; min-height:48px; padding:0 19px; align-items:center; justify-content:center; border-radius:8px; text-decoration:none; font-size:14px; font-weight:700; }
+    .primary { background:var(--gold); color:#20180d; } .primary:hover { background:#f0c878; }
+    .secondary { border:1px solid #ffffff36; color:var(--ink); } .secondary:hover { background:#ffffff0b; }
+    .scene { position:relative; height:420px; overflow:hidden; border:1px solid #ffffff20; border-radius:18px; background:linear-gradient(180deg,#6c4232 0%,#bd7547 40%,#e0a45e 65%,#5d4934 100%); box-shadow:0 28px 90px #0006; }
+    .sun { position:absolute; width:128px; height:128px; top:66px; left:58%; border-radius:50%; background:#ffd38a; box-shadow:0 0 70px #ffd38a55; }
+    .ridge { position:absolute; bottom:0; width:125%; height:180px; left:-10%; background:#69533d; clip-path:polygon(0 43%,12% 35%,21% 48%,37% 30%,50% 42%,62% 24%,78% 43%,90% 32%,100% 48%,100% 100%,0 100%); }
+    .ridge.back { height:140px; bottom:35px; background:#8e6243; opacity:.65; transform:scaleX(-1); }
+    .temple { position:absolute; bottom:79px; width:126px; height:231px; background:linear-gradient(90deg,#4b392b,#77513a 52%,#503a2b); clip-path:polygon(50% 0,58% 16%,55% 22%,65% 29%,61% 35%,75% 42%,70% 48%,84% 56%,80% 62%,94% 70%,91% 76%,100% 81%,100% 100%,0 100%,0 81%,9% 76%,6% 70%,20% 62%,16% 56%,30% 48%,25% 42%,39% 35%,35% 29%,45% 22%,42% 16%); }
+    .temple.one { left:20%; transform:scale(.77); transform-origin:bottom; }
+    .temple.two { left:51%; transform:scale(1.1); transform-origin:bottom; }
+    .temple.three { right:3%; transform:scale(.62); transform-origin:bottom; opacity:.9; }
+    .caption { position:absolute; right:16px; bottom:14px; padding:8px 11px; border:1px solid #ffffff30; border-radius:6px; background:#17141088; color:#f3e4cd; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+    .status { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:0 0 72px; }
+    .card { padding:22px; border:1px solid var(--line); border-radius:12px; background:var(--panel); }
+    .card small { display:block; margin-bottom:12px; color:var(--gold); text-transform:uppercase; letter-spacing:.12em; font-size:10px; font-weight:800; }
+    .card strong { display:block; margin-bottom:7px; font-size:16px; }
+    .card p { margin:0; color:var(--muted); font-size:13px; line-height:1.6; }
+    footer { padding:23px 0 30px; border-top:1px solid var(--line); color:#a99e8e; font-size:12px; display:flex; justify-content:space-between; gap:16px; }
+    @media(max-width:800px) { .hero { grid-template-columns:1fr; gap:34px; padding:55px 0; } .scene { height:350px; } .status { grid-template-columns:1fr; margin-bottom:48px; } nav { gap:14px; font-size:12px; } }
+    @media(max-width:480px) { .wrap { width:min(100% - 32px,1160px); } header { height:66px; } nav a:first-child { display:none; } .scene { height:290px; } .temple { bottom:55px; transform:scale(.72); transform-origin:bottom; } .temple.two { transform:scale(.86); transform-origin:bottom; } .temple.three { transform:scale(.5); transform-origin:bottom; } footer { flex-direction:column; } }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { scroll-behavior:auto !important; } }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="/" aria-label="WeLoveMyanmar home"><span class="mark">WLM</span><span>WeLoveMyanmar</span></a>
+    <nav aria-label="Main navigation"><a href="#project">Project</a><a href="#status">Status</a><a href="https://github.com/HtayLinAung07/WeLoveMyanmar">GitHub</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" id="project">
+      <div>
+        <div class="eyebrow">A Unity open-world project</div>
+        <h1>A journey through a Bagan-inspired world.</h1>
+        <p class="lead">Explore Eldoria, a 3D game prototype inspired by Myanmar’s landscapes and temples. The Unity source project is available on GitHub.</p>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/HtayLinAung07/WeLoveMyanmar/tree/main/UnityProject">View Unity project</a>
+          <a class="button secondary" href="https://github.com/HtayLinAung07/WeLoveMyanmar">Open repository</a>
+        </div>
+      </div>
+      <div class="scene" role="img" aria-label="Illustrated sunset and temple silhouettes inspired by Bagan">
+        <div class="sun"></div><div class="ridge back"></div>
+        <div class="temple one"></div><div class="temple two"></div><div class="temple three"></div>
+        <div class="ridge"></div><div class="caption">Inspired by Bagan, Myanmar</div>
+      </div>
+    </section>
+    <section class="status" id="status" aria-label="Project status">
+      <article class="card"><small>Source</small><strong>Unity project on GitHub</strong><p>Scenes, scripts, project settings, and run instructions are in the repository.</p></article>
+      <article class="card"><small>Browser build</small><strong>Not published yet</strong><p>This page is the project site. A playable browser build still needs to be built and uploaded.</p></article>
+      <article class="card"><small>Local play</small><strong>Open with Unity</strong><p>Use Unity 6000.6.8f1 and open the <code>UnityProject</code> folder from the repository.</p></article>
+    </section>
+  </main>
+  <footer class="wrap"><span>WeLoveMyanmar · Eldoria</span><span>Open-world game prototype</span></footer>
+</body>
+</html>
