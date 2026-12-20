@@ -222,6 +222,9 @@ namespace Eldoria
         private const string SensitivityKey = "Eldoria.MouseSensitivity";
         private const string VolumeKey = "Eldoria.MasterVolume";
         private const string QualityKey = "Eldoria.HighQuality";
+        private const string TimeOfDayKey = "Eldoria.TimeOfDayMode";
+
+        public enum LightingMode { Cycle = 0, Day = 1, Night = 2 }
 
         public static float Sensitivity
         {
@@ -242,6 +245,12 @@ namespace Eldoria
                 QualitySettings.SetQualityLevel(value ? Mathf.Min(2, QualitySettings.names.Length - 1) : 0, true);
                 QualitySettings.vSyncCount = value ? 1 : 0;
             }
+        }
+
+        public static LightingMode TimeOfDay
+        {
+            get { return (LightingMode)Mathf.Clamp(PlayerPrefs.GetInt(TimeOfDayKey, 0), 0, 2); }
+            set { PlayerPrefs.SetInt(TimeOfDayKey, Mathf.Clamp((int)value, 0, 2)); }
         }
 
         public static void Apply()

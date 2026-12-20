@@ -60,8 +60,10 @@ namespace Eldoria
         private float gestureRemaining;
         private int gesture;
         private bool seated;
+        private bool fallen;
         private bool praying;
-        public bool IsSeated { get { return seated; } }
+        public bool IsSeated { get { return seated || fallen; } }
+        public bool IsFallen { get { return fallen; } }
 
         public void Configure(Transform visuals, Transform torsoPivot, Transform headPivot,
             Transform eyeLeft, Transform eyeRight, Transform browLeft, Transform browRight, Transform mouthTransform)
@@ -139,13 +141,32 @@ namespace Eldoria
 
         public void SetSeated(bool value)
         {
-            if (seated == value && humanoidAnimator != null) return;
+            if (seated == value && !fallen && humanoidAnimator != null) return;
+            fallen = false;
             seated = value;
             if (humanoidAnimator == null) return;
+            humanoidAnimator.speed = 1f;
             humanoidAnimator.SetBool("Seated", value);
             humanoidAnimator.ResetTrigger("SitDown");
             humanoidAnimator.ResetTrigger("StandUp");
             humanoidAnimator.SetTrigger(value ? "SitDown" : "StandUp");
+        }
+
+        public void SetFallen(bool value)
+        {
+            if (fallen == value) return;
+            fallen = value;
+            if (value) seated = false;
+            if (humanoidAnimator == null) return;
+            humanoidAnimator.ResetTrigger("SitDown");
+            humanoidAnimator.ResetTrigger("StandUp");
+            humanoidAnimator.SetBool("Seated", false);
+            if (value)
+            {
+                humanoidAnimator.SetFloat("MoveSpeed", 0f);
+                humanoidAnimator.SetBool("Running", false);
+            }
+            humanoidAnimator.speed = 1f;
         }
 
         public void SetPraying(bool value)
@@ -182,6 +203,15 @@ namespace Eldoria
         {
             float dt = Time.unscaledDeltaTime;
             phase += dt;
+            if (fallen)
+            {
+                if (humanoidAnimator != null)
+                {
+                    humanoidAnimator.SetFloat("MoveSpeed", 0f, 0.14f, dt);
+                    humanoidAnimator.SetBool("Running", false);
+                }
+                return;
+            }
             if (humanoidAnimator != null)
             {
                 humanoidAnimator.SetFloat("MoveSpeed", Mathf.Clamp01(speed / 7.2f), 0.12f, dt);
@@ -257,6 +287,7 @@ namespace Eldoria
         private void LateUpdate()
         {
             if (humanoidAnimator == null) return;
+            if (fallen) return;
 
             if (praying)
             {

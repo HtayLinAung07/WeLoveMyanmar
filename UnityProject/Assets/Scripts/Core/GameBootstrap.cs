@@ -101,6 +101,14 @@ namespace Eldoria
 
         public bool FirebaseAuthConfigured { get { return firebaseAuth != null && firebaseAuth.IsConfigured; } }
 
+        public void SetTimeOfDay(GameSettings.LightingMode mode)
+        {
+            GameSettings.TimeOfDay = mode;
+            GameWorldRuntime runtime = worldRoot != null ? worldRoot.GetComponent<GameWorldRuntime>() : null;
+            if (runtime != null) runtime.ApplyTimeOfDay();
+            PlayerPrefs.Save();
+        }
+
         public void RegisterAccount(string newUsername, string email, string password, Action<bool, AccountRecord, string> completed)
         {
             if (FirebaseAuthConfigured)

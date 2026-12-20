@@ -23,6 +23,14 @@ namespace Eldoria
         private float attackCooldown;
         private WorldSeat activeSeat;
         private Transform parentBeforeSitting;
+        private Vector3 fallReturnPosition;
+        private Quaternion fallReturnRotation;
+        private Vector3 fallStartPosition;
+        private Quaternion fallStartRotation;
+        private Vector3 fallTargetPosition;
+        private Quaternion fallTargetRotation;
+        private float fallTransitionRemaining;
+        private const float FallTransitionDuration = 0.42f;
         private float prayerRemaining;
 
         public void Initialize(GameBootstrap owner, GameSave save, Camera cameraRef)
@@ -95,6 +103,23 @@ namespace Eldoria
 
             if ((Input.GetKeyDown(KeyCode.C) || (touch != null && touch.Consume(MobileTouchControls.Action.Sit))) && !avatar.IsSeated) Sit();
             if ((Input.GetKeyDown(KeyCode.V) || (touch != null && touch.Consume(MobileTouchControls.Action.Stand))) && avatar.IsSeated) StandUp();
+            if (avatar.IsFallen)
+            {
+                if (fallTransitionRemaining > 0f)
+                {
+                    float progress = 1f - fallTransitionRemaining / FallTransitionDuration;
+                    float eased = Mathf.SmoothStep(0f, 1f, progress);
+                    transform.SetPositionAndRotation(
+                        Vector3.Lerp(fallStartPosition, fallTargetPosition, eased),
+                        Quaternion.Slerp(fallStartRotation, fallTargetRotation, eased));
+                    fallTransitionRemaining = Mathf.Max(0f, fallTransitionRemaining - Time.deltaTime);
+                    if (fallTransitionRemaining <= 0f)
+                        transform.SetPositionAndRotation(fallTargetPosition, fallTargetRotation);
+                }
+                avatar.Animate(0f, false);
+                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
+                return;
+            }
             if (avatar.IsSeated)
             {
                 avatar.Animate(0f, false);
@@ -233,11 +258,20 @@ namespace Eldoria
                 return;
             }
 
-            // There is always a ground-sit fallback when no nearby seat is free.
+            // Without an available seat, the traveler visibly tumbles down and can
+            // use the same stand shortcut to get back up.
             parentBeforeSitting = transform.parent;
+            fallReturnPosition = transform.position;
+            fallReturnRotation = transform.rotation;
+            fallStartPosition = transform.position;
+            fallStartRotation = transform.rotation;
+            fallTargetPosition = transform.position;
+            fallTargetPosition.y = GameWorldGenerator.GroundHeight(transform.position.x, transform.position.z) + 0.08f;
+            fallTargetRotation = transform.rotation * Quaternion.Euler(0f, 0f, 82f);
+            fallTransitionRemaining = FallTransitionDuration;
             if (motor != null) motor.enabled = false;
-            avatar.SetSeated(true);
-            game.ShowNotice("No seat nearby. Sitting on the ground. Press V to stand.", 2.8f);
+            avatar.SetFallen(true);
+            game.ShowNotice("No seat nearby. You fell to the ground. Press V to get up.", 2.8f);
         }
 
         private void StandUp()
@@ -246,7 +280,13 @@ namespace Eldoria
             Quaternion standRotation = transform.rotation;
             Transform restoreParent = parentBeforeSitting;
 
-            if (activeSeat != null)
+            if (avatar.IsFallen)
+            {
+                standPosition = fallReturnPosition;
+                standRotation = fallReturnRotation;
+                fallTransitionRemaining = 0f;
+            }
+            else if (activeSeat != null)
             {
                 Transform point = activeSeat.StandPoint;
                 if (point != null)
@@ -262,6 +302,7 @@ namespace Eldoria
             transform.SetParent(restoreParent, true);
             transform.SetPositionAndRotation(standPosition, standRotation);
             parentBeforeSitting = null;
+            avatar.SetFallen(false);
             avatar.SetSeated(false);
             if (motor != null) motor.enabled = true;
             verticalVelocity = -2.5f;

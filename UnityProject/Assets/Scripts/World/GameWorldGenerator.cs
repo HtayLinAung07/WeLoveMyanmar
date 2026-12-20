@@ -929,14 +929,31 @@ namespace Eldoria
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.00072f;
             AudioSource ambience=gameObject.AddComponent<AudioSource>();
             ambience.clip=ProceduralAmbientAudio.CreateWind(); ambience.loop=true; ambience.volume=0.045f; ambience.spatialBlend=0f; ambience.Play();
-            UpdateLighting(save.worldTime);
+            if (game != null && game.Save != null) ApplyTimeOfDay();
+            else UpdateLighting(save.worldTime);
         }
 
         private void Update()
         {
             if (game == null || !game.IsInWorld) return;
-            game.Save.worldTime = (game.Save.worldTime + Time.deltaTime / 720f) % 1f;
+            if (GameSettings.TimeOfDay == GameSettings.LightingMode.Cycle)
+                game.Save.worldTime = (game.Save.worldTime + Time.deltaTime / 720f) % 1f;
+            else
+                game.Save.worldTime = FixedTimeForMode(GameSettings.TimeOfDay);
             UpdateLighting(game.Save.worldTime);
+        }
+
+        public void ApplyTimeOfDay()
+        {
+            if (game == null || game.Save == null || sun == null) return;
+            if (GameSettings.TimeOfDay != GameSettings.LightingMode.Cycle)
+                game.Save.worldTime = FixedTimeForMode(GameSettings.TimeOfDay);
+            UpdateLighting(game.Save.worldTime);
+        }
+
+        private static float FixedTimeForMode(GameSettings.LightingMode mode)
+        {
+            return mode == GameSettings.LightingMode.Night ? 0.75f : 0.25f;
         }
 
         private void UpdateLighting(float time)

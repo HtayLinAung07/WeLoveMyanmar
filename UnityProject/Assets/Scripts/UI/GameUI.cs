@@ -391,7 +391,7 @@ namespace Eldoria
             if (!MobileTouchControls.TouchInputAvailable)
             {
                 DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
-                DrawLabel("[C] sit on seat / ground    [V] stand    [B] climb", new Rect(356, 661, 570, 18), 12, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+                DrawLabel("[C] sit on a seat / fall if none    [V] stand    [B] climb", new Rect(356, 661, 570, 18), 12, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
                 DrawLabel("[E] interact    [R] bus (5 coins)    [LMB] strike    [I] pack    [M] map    [J] journal    [ESC] pause", new Rect(280, 683, 720, 19), 11, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
             }
 
@@ -766,19 +766,27 @@ namespace Eldoria
 
         private void DrawSettings()
         {
-            DrawPanel(new Rect(360, 124, 560, 472));
-            DrawLabel("SETTINGS", new Rect(405, 154, 470, 44), 29, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
-            DrawLabel("Mouse sensitivity", new Rect(423, 228, 230, 28), 16, Ink);
-            GameSettings.Sensitivity = GUI.HorizontalSlider(new Rect(656, 236, 220, 20), GameSettings.Sensitivity, 0.5f, 6f);
-            DrawLabel(GameSettings.Sensitivity.ToString("0.0"), new Rect(875, 226, 40, 28), 15, Gold, FontStyle.Bold, TextAnchor.MiddleRight);
-            DrawLabel("Master volume", new Rect(423, 286, 230, 28), 16, Ink);
-            GameSettings.Volume = GUI.HorizontalSlider(new Rect(656, 294, 220, 20), GameSettings.Volume, 0f, 1f);
-            DrawLabel(Mathf.RoundToInt(GameSettings.Volume * 100f) + "%", new Rect(875, 284, 40, 28), 15, Gold, FontStyle.Bold, TextAnchor.MiddleRight);
-            DrawLabel("Graphics quality", new Rect(423, 344, 230, 28), 16, Ink);
-            if (DrawButton(GameSettings.HighQuality ? "High" : "Low", new Rect(694, 334, 170, 44))) GameSettings.HighQuality = !GameSettings.HighQuality;
-            if (DrawButton(Screen.fullScreen ? "Windowed mode" : "Fullscreen", new Rect(423, 405, 210, 44))) Screen.fullScreen = !Screen.fullScreen;
-            DrawLabel("Account data and saves are stored locally on this computer.", new Rect(413, 462, 454, 42), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
-            if (DrawButton(game.IsInWorld ? "Back" : "Return to title", new Rect(500, 524, 280, 46)))
+            DrawPanel(new Rect(360, 104, 560, 516));
+            DrawLabel("SETTINGS", new Rect(405, 126, 470, 42), 29, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+            DrawLabel("Mouse sensitivity", new Rect(423, 184, 230, 28), 16, Ink);
+            GameSettings.Sensitivity = GUI.HorizontalSlider(new Rect(656, 192, 220, 20), GameSettings.Sensitivity, 0.5f, 6f);
+            DrawLabel(GameSettings.Sensitivity.ToString("0.0"), new Rect(875, 182, 40, 28), 15, Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+            DrawLabel("Master volume", new Rect(423, 236, 230, 28), 16, Ink);
+            GameSettings.Volume = GUI.HorizontalSlider(new Rect(656, 244, 220, 20), GameSettings.Volume, 0f, 1f);
+            DrawLabel(Mathf.RoundToInt(GameSettings.Volume * 100f) + "%", new Rect(875, 234, 40, 28), 15, Gold, FontStyle.Bold, TextAnchor.MiddleRight);
+            DrawLabel("Graphics quality", new Rect(423, 286, 230, 28), 16, Ink);
+            if (DrawButton(GameSettings.HighQuality ? "High" : "Low", new Rect(694, 278, 170, 40))) GameSettings.HighQuality = !GameSettings.HighQuality;
+            DrawLabel("Time of day", new Rect(423, 333, 170, 28), 16, Ink);
+            GameSettings.LightingMode mode = GameSettings.TimeOfDay;
+            string dayLabel = mode == GameSettings.LightingMode.Day ? "✓ Day" : "Day";
+            string nightLabel = mode == GameSettings.LightingMode.Night ? "✓ Night" : "Night";
+            string cycleLabel = mode == GameSettings.LightingMode.Cycle ? "✓ Cycle" : "Cycle";
+            if (DrawButton(dayLabel, new Rect(423, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Day);
+            if (DrawButton(nightLabel, new Rect(566, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Night);
+            if (DrawButton(cycleLabel, new Rect(709, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Cycle);
+            if (DrawButton(Screen.fullScreen ? "Windowed mode" : "Fullscreen", new Rect(423, 424, 210, 42))) Screen.fullScreen = !Screen.fullScreen;
+            DrawLabel("Your lighting choice is saved on this device.", new Rect(413, 474, 454, 32), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (DrawButton(game.IsInWorld ? "Back" : "Return to title", new Rect(500, 530, 280, 46)))
             {
                 PlayerPrefs.Save();
                 if (game.IsInWorld) SetPage(Page.Pause); else SetPage(Page.Home);

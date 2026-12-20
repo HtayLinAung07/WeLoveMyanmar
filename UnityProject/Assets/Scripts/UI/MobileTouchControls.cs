@@ -56,7 +56,7 @@ namespace Eldoria
         private static readonly string[] ButtonLabels =
         {
             "Bag  I", "Map  M", "Journal  J",
-            "Sit  C", "Stand  V", "Pause  Esc",
+            "Sit / Fall  C", "Stand  V", "Pause  Esc",
             "Talk / Exit  E", "Bus  R", "Climb  B",
             "Jump  Space", "Run  Shift", "Attack",
             "Zoom +", "Zoom −"
