@@ -825,6 +825,14 @@ namespace Eldoria
             UI.SetPage(GameUI.Page.Dialog);
         }
 
+        public void PrayAtShrine(WorldInteractable shrine)
+        {
+            if (!CanControl || Player == null || shrine == null) return;
+            Player.BeginPrayer(shrine.transform.forward);
+            ShowNotice("You kneel for a quiet prayer before the Buddha. Press E or V to rise.", 5.5f);
+            SaveProgress();
+        }
+
         public void AcceptGuideQuest()
         {
             Save.questAccepted = true;

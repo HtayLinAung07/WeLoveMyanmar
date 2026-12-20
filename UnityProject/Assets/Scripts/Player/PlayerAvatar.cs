@@ -25,6 +25,9 @@ namespace Eldoria
         private Transform humanoidRightUpperArm;
         private Transform humanoidRightLowerArm;
         private Transform humanoidRightHand;
+        private Transform humanoidLeftUpperArm;
+        private Transform humanoidLeftLowerArm;
+        private Transform humanoidLeftHand;
         private Transform humanoidHips;
         private Transform humanoidSpine;
         private Transform humanoidChest;
@@ -41,6 +44,12 @@ namespace Eldoria
         private Quaternion rightUpperLegRestRotation;
         private Quaternion leftLowerLegRestRotation;
         private Quaternion rightLowerLegRestRotation;
+        private Quaternion leftUpperArmRestRotation;
+        private Quaternion rightUpperArmRestRotation;
+        private Quaternion leftLowerArmRestRotation;
+        private Quaternion rightLowerArmRestRotation;
+        private Quaternion leftHandRestRotation;
+        private Quaternion rightHandRestRotation;
         private Vector3 hipsRestPosition;
         private Vector3 leftEyeScale;
         private Vector3 rightEyeScale;
@@ -51,6 +60,7 @@ namespace Eldoria
         private float gestureRemaining;
         private int gesture;
         private bool seated;
+        private bool praying;
         public bool IsSeated { get { return seated; } }
 
         public void Configure(Transform visuals, Transform torsoPivot, Transform headPivot,
@@ -81,6 +91,9 @@ namespace Eldoria
             humanoidRightUpperArm = humanoidAnimator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             humanoidRightLowerArm = humanoidAnimator.GetBoneTransform(HumanBodyBones.RightLowerArm);
             humanoidRightHand = humanoidAnimator.GetBoneTransform(HumanBodyBones.RightHand);
+            humanoidLeftUpperArm = humanoidAnimator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+            humanoidLeftLowerArm = humanoidAnimator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+            humanoidLeftHand = humanoidAnimator.GetBoneTransform(HumanBodyBones.LeftHand);
             humanoidHips = humanoidAnimator.GetBoneTransform(HumanBodyBones.Hips);
             humanoidSpine = humanoidAnimator.GetBoneTransform(HumanBodyBones.Spine);
             humanoidChest = humanoidAnimator.GetBoneTransform(HumanBodyBones.Chest);
@@ -97,6 +110,12 @@ namespace Eldoria
             rightUpperLegRestRotation = LocalRotation(humanoidRightUpperLeg);
             leftLowerLegRestRotation = LocalRotation(humanoidLeftLowerLeg);
             rightLowerLegRestRotation = LocalRotation(humanoidRightLowerLeg);
+            leftUpperArmRestRotation = LocalRotation(humanoidLeftUpperArm);
+            rightUpperArmRestRotation = LocalRotation(humanoidRightUpperArm);
+            leftLowerArmRestRotation = LocalRotation(humanoidLeftLowerArm);
+            rightLowerArmRestRotation = LocalRotation(humanoidRightLowerArm);
+            leftHandRestRotation = LocalRotation(humanoidLeftHand);
+            rightHandRestRotation = LocalRotation(humanoidRightHand);
             if (humanoidHips != null) hipsRestPosition = humanoidHips.localPosition;
             leftArm = rightArm = leftLeg = rightLeg = null;
             visualRoot = torso = head = leftEye = rightEye = leftBrow = rightBrow = mouth = null;
@@ -117,6 +136,12 @@ namespace Eldoria
             humanoidAnimator.ResetTrigger("SitDown");
             humanoidAnimator.ResetTrigger("StandUp");
             humanoidAnimator.SetTrigger(value ? "SitDown" : "StandUp");
+        }
+
+        public void SetPraying(bool value)
+        {
+            praying = value;
+            if (value) seated = false;
         }
 
         public void PlayClimb()
@@ -174,6 +199,16 @@ namespace Eldoria
                 return;
             }
 
+            if (praying)
+            {
+                if (torso != null) torso.localRotation = Quaternion.Euler(12f + Mathf.Sin(phase * 1.5f) * 1.3f, 0f, 0f);
+                if (head != null) head.localRotation = Quaternion.Euler(17f + Mathf.Sin(phase * 1.5f) * 1.1f, 0f, 0f);
+                if (leftArm != null) leftArm.localRotation = Quaternion.Euler(-32f, 0f, -38f);
+                if (rightArm != null) rightArm.localRotation = Quaternion.Euler(-32f, 0f, 38f);
+                AnimateFace(0f, false, dt);
+                return;
+            }
+
             float swing = Mathf.Sin(phase * (running ? 12f : 8f)) * (running ? 36f : 24f) * movement;
             float armWave = 0f;
             if (gestureRemaining > 0f)
@@ -212,6 +247,21 @@ namespace Eldoria
         private void LateUpdate()
         {
             if (humanoidAnimator == null) return;
+
+            if (praying)
+            {
+                float breath = Mathf.Sin(phase * 1.25f) * 1.2f;
+                if (humanoidSpine != null) humanoidSpine.localRotation = spineRestRotation * Quaternion.Euler(7f + breath, 0f, 0f);
+                if (humanoidChest != null) humanoidChest.localRotation = chestRestRotation * Quaternion.Euler(8f + breath, 0f, 0f);
+                if (humanoidHead != null) humanoidHead.localRotation = headRestRotation * Quaternion.Euler(13f + breath, 0f, 0f);
+                if (humanoidLeftUpperArm != null) humanoidLeftUpperArm.localRotation = leftUpperArmRestRotation * Quaternion.Euler(-24f, 0f, -48f);
+                if (humanoidRightUpperArm != null) humanoidRightUpperArm.localRotation = rightUpperArmRestRotation * Quaternion.Euler(-24f, 0f, 48f);
+                if (humanoidLeftLowerArm != null) humanoidLeftLowerArm.localRotation = leftLowerArmRestRotation * Quaternion.Euler(-8f, 0f, -62f);
+                if (humanoidRightLowerArm != null) humanoidRightLowerArm.localRotation = rightLowerArmRestRotation * Quaternion.Euler(-8f, 0f, 62f);
+                if (humanoidLeftHand != null) humanoidLeftHand.localRotation = leftHandRestRotation * Quaternion.Euler(0f, 0f, -8f);
+                if (humanoidRightHand != null) humanoidRightHand.localRotation = rightHandRestRotation * Quaternion.Euler(0f, 0f, 8f);
+                return;
+            }
 
             if (!seated && !humanoidAnimator.IsInTransition(0) && humanoidAnimator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
                 AnimateHumanoidIdle();

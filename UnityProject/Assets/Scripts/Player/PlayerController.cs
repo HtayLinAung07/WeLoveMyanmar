@@ -23,6 +23,7 @@ namespace Eldoria
         private float attackCooldown;
         private WorldSeat activeSeat;
         private Transform parentBeforeSitting;
+        private float prayerRemaining;
 
         public void Initialize(GameBootstrap owner, GameSave save, Camera cameraRef)
         {
@@ -64,6 +65,16 @@ namespace Eldoria
                     else if (game.ActiveVehicle != null) game.ActiveVehicle.Exit();
                 }
                 if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance + 1.3f);
+                return;
+            }
+            if (prayerRemaining > 0f)
+            {
+                prayerRemaining -= Time.deltaTime;
+                avatar.Animate(0f, false);
+                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
+                bool rise = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.V) ||
+                    (touch != null && (touch.Consume(MobileTouchControls.Action.Interact) || touch.Consume(MobileTouchControls.Action.Stand)));
+                if (prayerRemaining <= 0f || rise) EndPrayer();
                 return;
             }
             float scroll = Input.GetAxis("Mouse ScrollWheel");
@@ -174,6 +185,29 @@ namespace Eldoria
             IsDriving = driving;
             if (motor != null) motor.enabled = !driving;
             if (avatar != null) { avatar.SetVisible(true); avatar.SetSeated(driving); }
+        }
+
+        public void BeginPrayer(Vector3 facingDirection)
+        {
+            if (prayerRemaining > 0f || avatar == null) return;
+            facingDirection.y = 0f;
+            if (facingDirection.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = Quaternion.LookRotation(facingDirection.normalized, Vector3.up);
+                yaw = transform.eulerAngles.y;
+            }
+            prayerRemaining = 5.5f;
+            if (motor != null) motor.enabled = false;
+            avatar.SetPraying(true);
+        }
+
+        private void EndPrayer()
+        {
+            prayerRemaining = 0f;
+            if (avatar != null) avatar.SetPraying(false);
+            if (motor != null && !IsDriving) motor.enabled = true;
+            verticalVelocity = -2.5f;
+            if (game != null) game.ShowNotice("You rise from the prayer mat.", 2.2f);
         }
 
         private void Sit()

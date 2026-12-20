@@ -128,6 +128,7 @@ namespace Eldoria
             ScatterPickups(root.transform);
             CreateEnemies(root.transform, game);
             CreateLandmarks(root.transform);
+            CreateHotAirBalloons(root.transform);
             CreateTransport(root.transform);
             CreatePedestrians(root.transform);
             return root;
@@ -486,12 +487,227 @@ namespace Eldoria
                 float size = 4.2f + (float)monuments.NextDouble() * 2.4f;
                 CreatePagoda(root, "Bagan brick stupa " + (i + 1), new Vector3(x,Height(x,z),z), size, new Color(0.61f,0.37f,0.25f), false);
             }
+            CreateWalkInShrine(root, new Vector3(48f, Height(48f,-46f), -46f));
             Vector3 signPos = new Vector3(28f, Height(28f,-42f), -42f);
             GameObject sign = new GameObject("Bagan temple plain marker"); sign.transform.SetParent(root, false); sign.transform.position = signPos;
             Primitive(sign.transform,"Post",PrimitiveType.Cylinder,new Vector3(0f,1.25f,0f),new Vector3(0.13f,1.25f,0.13f),new Color(0.35f,0.25f,0.15f),true);
             Primitive(sign.transform,"Board",PrimitiveType.Cube,new Vector3(0f,2.45f,0f),new Vector3(2.2f,0.75f,0.18f),new Color(0.48f,0.35f,0.21f),true);
             WorldInteractable interactable = sign.AddComponent<WorldInteractable>(); interactable.kind = WorldInteractable.InteractionKind.Sign;
-            interactable.title = "Bagan temple plain"; interactable.description = "The old laterite road crosses the Ayeyarwady plain, between brick temples, stupas, and the shade of dry-zone palms.";
+            interactable.title = "Bagan temple plain"; interactable.description = "Follow the old laterite road through brick temples, stupas, palms, and drifting hot-air balloons. The open shrine nearby welcomes visitors. Walk inside and press E at the prayer mat to offer a respectful prayer before the Buddha.";
+            GameObject boardTextObject = new GameObject("Temple direction lettering");
+            boardTextObject.transform.SetParent(sign.transform, false);
+            boardTextObject.transform.localPosition = new Vector3(0f, 2.46f, 0.105f);
+            TextMesh boardText = boardTextObject.AddComponent<TextMesh>();
+            boardText.text = "BUDDHA HALL\nOPEN TO VISIT";
+            boardText.anchor = TextAnchor.MiddleCenter;
+            boardText.alignment = TextAlignment.Center;
+            boardText.fontSize = 48;
+            boardText.characterSize = 0.045f;
+            boardText.color = new Color(1f, 0.82f, 0.48f);
+            boardText.fontStyle = FontStyle.Bold;
+            boardTextObject.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        /// <summary>A fully walkable brick vihara with a bright interior and a respectful prayer point.</summary>
+        private static void CreateWalkInShrine(Transform parent, Vector3 position)
+        {
+            GameObject shrine = new GameObject("Bagan • Walk-in Buddha sanctuary");
+            shrine.transform.SetParent(parent, false);
+            shrine.transform.position = position;
+
+            Color brick = new Color(0.50f, 0.25f, 0.15f);
+            Color weatheredBrick = new Color(0.63f, 0.35f, 0.22f);
+            Color sandstone = new Color(0.77f, 0.57f, 0.36f);
+            Color gold = new Color(0.91f, 0.68f, 0.25f);
+            Color darkWood = new Color(0.25f, 0.13f, 0.075f);
+
+            // The front wall has a generous open doorway: the player walks through it,
+            // while the side and rear walls keep the room feeling enclosed.
+            Primitive(shrine.transform, "Temple sandstone floor", PrimitiveType.Cube,
+                new Vector3(0f, 0.02f, 0f), new Vector3(13f, 0.28f, 13f), sandstone, true);
+            Primitive(shrine.transform, "Rear brick wall", PrimitiveType.Cube,
+                new Vector3(0f, 3.05f, -6.42f), new Vector3(13f, 6.05f, 0.32f), brick, true);
+            Primitive(shrine.transform, "Left brick wall", PrimitiveType.Cube,
+                new Vector3(-6.42f, 3.05f, 0f), new Vector3(0.32f, 6.05f, 13f), brick, true);
+            Primitive(shrine.transform, "Right brick wall", PrimitiveType.Cube,
+                new Vector3(6.42f, 3.05f, 0f), new Vector3(0.32f, 6.05f, 13f), brick, true);
+            Primitive(shrine.transform, "Entrance wall left pier", PrimitiveType.Cube,
+                new Vector3(-5.0f, 2.65f, 6.42f), new Vector3(2.85f, 5.25f, 0.32f), brick, true);
+            Primitive(shrine.transform, "Entrance wall right pier", PrimitiveType.Cube,
+                new Vector3(5.0f, 2.65f, 6.42f), new Vector3(2.85f, 5.25f, 0.32f), brick, true);
+            Primitive(shrine.transform, "Entry lintel above open arch", PrimitiveType.Cube,
+                new Vector3(0f, 5.62f, 6.42f), new Vector3(7.15f, 0.85f, 0.32f), brick, true);
+            Primitive(shrine.transform, "Open doorway golden surround", PrimitiveType.Cube,
+                new Vector3(0f, 5.24f, 6.23f), new Vector3(3.85f, 0.18f, 0.18f), gold, false);
+            Primitive(shrine.transform, "Doorway left gold trim", PrimitiveType.Cube,
+                new Vector3(-1.88f, 2.7f, 6.23f), new Vector3(0.16f, 5.1f, 0.18f), gold, false);
+            Primitive(shrine.transform, "Doorway right gold trim", PrimitiveType.Cube,
+                new Vector3(1.88f, 2.7f, 6.23f), new Vector3(0.16f, 5.1f, 0.18f), gold, false);
+
+            // Layered brick eaves and finial reproduce the low, stepped temple silhouette.
+            CreateEaveRing(shrine.transform, "First broad temple eave", 6.18f, 14.4f, 3.0f, 0.48f, weatheredBrick, true);
+            CreateEaveRing(shrine.transform, "Upper stepped temple eave", 6.88f, 11.2f, 1.2f, 0.42f, brick, false);
+            Primitive(shrine.transform, "Crown terrace", PrimitiveType.Cube,
+                new Vector3(0f, 7.52f, 0f), new Vector3(7.6f, 0.40f, 7.6f), weatheredBrick, false);
+            Primitive(shrine.transform, "Pagoda crown drum", PrimitiveType.Cylinder,
+                new Vector3(0f, 8.14f, 0f), new Vector3(2.4f, 0.52f, 2.4f), brick, false);
+            Primitive(shrine.transform, "Pagoda crown dome", PrimitiveType.Sphere,
+                new Vector3(0f, 8.78f, 0f), new Vector3(2.45f, 1.42f, 2.45f), weatheredBrick, false);
+            Primitive(shrine.transform, "Golden hti collar", PrimitiveType.Cylinder,
+                new Vector3(0f, 9.62f, 0f), new Vector3(1.15f, 0.30f, 1.15f), gold, false);
+            Primitive(shrine.transform, "Golden hti spire", PrimitiveType.Cylinder,
+                new Vector3(0f, 10.16f, 0f), new Vector3(0.72f, 0.78f, 0.72f), gold, false);
+            Primitive(shrine.transform, "Golden hti finial", PrimitiveType.Sphere,
+                new Vector3(0f, 10.78f, 0f), new Vector3(0.28f, 0.72f, 0.28f), gold, false);
+
+            // Repeated shallow arch ribs add the vaulted look seen in the reference interiors.
+            for (int rib = 0; rib < 4; rib++)
+            {
+                float z = 4.3f - rib * 3.0f;
+                for (int segment = 0; segment <= 10; segment++)
+                {
+                    float angle = Mathf.PI * segment / 10f;
+                    float x = Mathf.Cos(angle) * 5.95f;
+                    float y = 5.58f + Mathf.Sin(angle) * 1.48f;
+                    GameObject block = Primitive(shrine.transform, "Carved vault arch block", PrimitiveType.Cube,
+                        new Vector3(x, y, z), new Vector3(0.52f, 0.72f, 0.48f), sandstone, false);
+                    block.transform.localRotation = Quaternion.Euler(0f, 0f, -Mathf.Cos(angle) * 65f);
+                }
+            }
+
+            // Side alcoves, lamp stands and a central red prayer mat keep the room bright and legible.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Primitive(shrine.transform, "Side alcove niche", PrimitiveType.Cube,
+                    new Vector3(side * 6.19f, 3.1f, 1.8f), new Vector3(0.08f, 2.8f, 2.1f),
+                    new Color(0.31f, 0.16f, 0.11f), false);
+                Primitive(shrine.transform, "Carved niche sill", PrimitiveType.Cube,
+                    new Vector3(side * 6.08f, 1.8f, 1.8f), new Vector3(0.42f, 0.16f, 2.35f), sandstone, false);
+                GameObject lamp = new GameObject("Offering lantern");
+                lamp.transform.SetParent(shrine.transform, false);
+                lamp.transform.localPosition = new Vector3(side * 4.55f, 0f, -0.8f);
+                Primitive(lamp.transform, "Dark timber lamp base", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.5f, 0f), new Vector3(0.28f, 0.5f, 0.28f), darkWood, true);
+                GameObject flame = Primitive(lamp.transform, "Warm lantern glass", PrimitiveType.Sphere,
+                    new Vector3(0f, 1.2f, 0f), new Vector3(0.32f, 0.44f, 0.32f), new Color(1f, 0.68f, 0.28f), false);
+                Light warmLight = flame.AddComponent<Light>();
+                warmLight.type = LightType.Point; warmLight.color = new Color(1f, 0.71f, 0.42f);
+                warmLight.intensity = 1.35f; warmLight.range = 12f; warmLight.shadows = LightShadows.None;
+            }
+            Primitive(shrine.transform, "Red woven prayer mat", PrimitiveType.Cube,
+                new Vector3(0f, 0.20f, 1.15f), new Vector3(3.1f, 0.07f, 2.0f), new Color(0.46f, 0.16f, 0.12f), false);
+            Primitive(shrine.transform, "Prayer mat gold border front", PrimitiveType.Cube,
+                new Vector3(0f, 0.245f, 2.1f), new Vector3(3.1f, 0.035f, 0.075f), gold, false);
+            Primitive(shrine.transform, "Prayer mat gold border back", PrimitiveType.Cube,
+                new Vector3(0f, 0.245f, 0.2f), new Vector3(3.1f, 0.035f, 0.075f), gold, false);
+
+            // A simple, clearly recognizable seated golden Buddha faces the entrance.
+            Primitive(shrine.transform, "Buddha lotus pedestal base", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.50f, -4.55f), new Vector3(4.0f, 0.34f, 3.2f), darkWood, true);
+            Primitive(shrine.transform, "Buddha lotus pedestal gold band", PrimitiveType.Cylinder,
+                new Vector3(0f, 0.80f, -4.55f), new Vector3(3.45f, 0.34f, 2.8f), gold, true);
+            Primitive(shrine.transform, "Raised Buddha throne", PrimitiveType.Cube,
+                new Vector3(0f, 1.15f, -4.58f), new Vector3(3.2f, 0.52f, 2.45f), new Color(0.39f, 0.20f, 0.12f), true);
+            Primitive(shrine.transform, "Lotus seat", PrimitiveType.Sphere,
+                new Vector3(0f, 1.55f, -4.5f), new Vector3(2.05f, 0.58f, 1.15f), gold, false);
+            Primitive(shrine.transform, "Buddha crossed legs", PrimitiveType.Sphere,
+                new Vector3(0f, 1.78f, -4.42f), new Vector3(1.55f, 0.42f, 0.94f), gold, false);
+            Primitive(shrine.transform, "Buddha torso", PrimitiveType.Sphere,
+                new Vector3(0f, 2.65f, -4.56f), new Vector3(0.91f, 1.22f, 0.70f), gold, false);
+            Primitive(shrine.transform, "Buddha left shoulder", PrimitiveType.Sphere,
+                new Vector3(-0.68f, 2.95f, -4.48f), new Vector3(0.43f, 0.62f, 0.48f), gold, false);
+            Primitive(shrine.transform, "Buddha right shoulder", PrimitiveType.Sphere,
+                new Vector3(0.68f, 2.95f, -4.48f), new Vector3(0.43f, 0.62f, 0.48f), gold, false);
+            Primitive(shrine.transform, "Buddha head", PrimitiveType.Sphere,
+                new Vector3(0f, 3.77f, -4.5f), new Vector3(0.60f, 0.71f, 0.55f), gold, false);
+            Primitive(shrine.transform, "Buddha ushnisha", PrimitiveType.Sphere,
+                new Vector3(0f, 4.37f, -4.5f), new Vector3(0.25f, 0.32f, 0.25f), gold, false);
+            Primitive(shrine.transform, "Buddha left ear", PrimitiveType.Sphere,
+                new Vector3(-0.58f, 3.72f, -4.48f), new Vector3(0.12f, 0.23f, 0.12f), gold, false);
+            Primitive(shrine.transform, "Buddha right ear", PrimitiveType.Sphere,
+                new Vector3(0.58f, 3.72f, -4.48f), new Vector3(0.12f, 0.23f, 0.12f), gold, false);
+            Primitive(shrine.transform, "Buddha lap left hand", PrimitiveType.Sphere,
+                new Vector3(-0.23f, 2.10f, -3.79f), new Vector3(0.32f, 0.16f, 0.34f), gold, false);
+            Primitive(shrine.transform, "Buddha lap right hand", PrimitiveType.Sphere,
+                new Vector3(0.23f, 2.18f, -3.79f), new Vector3(0.32f, 0.16f, 0.34f), gold, false);
+            Primitive(shrine.transform, "Buddha aureole", PrimitiveType.Sphere,
+                new Vector3(0f, 3.23f, -5.10f), new Vector3(1.90f, 2.55f, 0.24f),
+                new Color(0.78f, 0.48f, 0.18f), false);
+            Primitive(shrine.transform, "Aureole inner gold edge", PrimitiveType.Sphere,
+                new Vector3(0f, 3.23f, -5.23f), new Vector3(1.55f, 2.20f, 0.13f), gold, false);
+
+            GameObject prayerPoint = new GameObject("Prayer mat • interact to pray before the Buddha");
+            prayerPoint.transform.SetParent(shrine.transform, false);
+            prayerPoint.transform.localPosition = new Vector3(0f, 0.85f, 0.5f);
+            prayerPoint.transform.localRotation = Quaternion.LookRotation(Vector3.back, Vector3.up);
+            SphereCollider prayerTrigger = prayerPoint.AddComponent<SphereCollider>();
+            prayerTrigger.isTrigger = true; prayerTrigger.radius = 2.0f;
+            WorldInteractable prayer = prayerPoint.AddComponent<WorldInteractable>();
+            prayer.kind = WorldInteractable.InteractionKind.Pray;
+            prayer.title = "Offer a respectful prayer";
+            prayer.description = "Press E to kneel for a quiet moment before the Buddha.";
+
+            GameObject shrineLight = new GameObject("Daylight in Buddha sanctuary");
+            shrineLight.transform.SetParent(shrine.transform, false);
+            shrineLight.transform.localPosition = new Vector3(0f, 5.1f, 1.3f);
+            Light fill = shrineLight.AddComponent<Light>();
+            fill.type = LightType.Point; fill.color = new Color(1f, 0.81f, 0.57f);
+            fill.intensity = 2.15f; fill.range = 20f; fill.shadows = LightShadows.None;
+        }
+
+        private static void CreateEaveRing(Transform parent, string name, float y, float outerSize,
+            float bandWidth, float height, Color color, bool collider)
+        {
+            float sideOffset = outerSize * 0.5f - bandWidth * 0.5f;
+            Primitive(parent, name + " • front", PrimitiveType.Cube,
+                new Vector3(0f, y, sideOffset), new Vector3(outerSize, height, bandWidth), color, collider);
+            Primitive(parent, name + " • back", PrimitiveType.Cube,
+                new Vector3(0f, y, -sideOffset), new Vector3(outerSize, height, bandWidth), color, collider);
+            float sideLength = outerSize - bandWidth * 2f;
+            Primitive(parent, name + " • left", PrimitiveType.Cube,
+                new Vector3(-sideOffset, y, 0f), new Vector3(bandWidth, height, sideLength), color, collider);
+            Primitive(parent, name + " • right", PrimitiveType.Cube,
+                new Vector3(sideOffset, y, 0f), new Vector3(bandWidth, height, sideLength), color, collider);
+        }
+
+        private static void CreateHotAirBalloons(Transform parent)
+        {
+            Color[] fabric = {
+                new Color(0.63f, 0.15f, 0.12f), new Color(0.82f, 0.31f, 0.10f),
+                new Color(0.48f, 0.18f, 0.16f), new Color(0.85f, 0.52f, 0.18f),
+                new Color(0.70f, 0.20f, 0.13f), new Color(0.48f, 0.25f, 0.17f)
+            };
+            Vector3[] places = {
+                new Vector3(-105f, 0f, 158f), new Vector3(-54f, 0f, 124f),
+                new Vector3(8f, 0f, 175f), new Vector3(73f, 0f, 132f),
+                new Vector3(125f, 0f, 181f), new Vector3(158f, 0f, 79f)
+            };
+            for (int i = 0; i < places.Length; i++)
+            {
+                Vector3 ground = places[i];
+                ground.y = GroundHeight(ground.x, ground.z);
+                GameObject balloon = new GameObject("Bagan hot-air balloon " + (i + 1));
+                balloon.transform.SetParent(parent, false);
+                balloon.transform.position = ground + Vector3.up * (29f + (i % 3) * 5.5f);
+                Primitive(balloon.transform, "Handwoven balloon envelope", PrimitiveType.Sphere,
+                    new Vector3(0f, 2.85f, 0f), new Vector3(2.65f, 3.45f, 2.45f), fabric[i], false);
+                Primitive(balloon.transform, "Golden fabric panel", PrimitiveType.Sphere,
+                    new Vector3(-0.22f, 2.88f, 0.16f), new Vector3(1.65f, 3.28f, 2.34f),
+                    Color.Lerp(fabric[i], new Color(0.98f, 0.68f, 0.23f), 0.35f), false);
+                Primitive(balloon.transform, "Envelope throat", PrimitiveType.Cylinder,
+                    new Vector3(0f, 0.20f, 0f), new Vector3(0.42f, 0.28f, 0.42f), fabric[i], false);
+                Primitive(balloon.transform, "Woven gondola", PrimitiveType.Cube,
+                    new Vector3(0f, -1.10f, 0f), new Vector3(1.12f, 0.72f, 0.88f), new Color(0.34f, 0.20f, 0.12f), false);
+                for (int rope = -1; rope <= 1; rope += 2)
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Primitive(balloon.transform, "Basket suspension rope", PrimitiveType.Cylinder,
+                        new Vector3(side * 0.40f, -0.35f, rope * 0.30f), new Vector3(0.025f, 0.53f, 0.025f),
+                        new Color(0.30f, 0.20f, 0.12f), false);
+                }
+                BaganBalloonDrift drift = balloon.AddComponent<BaganBalloonDrift>();
+                drift.Initialize(balloon.transform.position, 0.45f + i * 0.045f, i * 1.37f);
+            }
         }
 
         private static void CreatePagoda(Transform parent, string name, Vector3 position, float width, Color brickColor, bool gilded)
@@ -733,6 +949,28 @@ namespace Eldoria
             RenderSettings.ambientLight = Color.Lerp(new Color(0.095f,0.13f,0.24f), new Color(0.57f,0.49f,0.37f), daylight);
             RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.72f,0.61f,0.43f), daylight);
             if (skyMaterial != null && skyMaterial.HasProperty("_SkyTint")) skyMaterial.SetColor("_SkyTint", Color.Lerp(new Color(0.35f,0.42f,0.70f), new Color(0.67f,0.77f,0.88f), daylight));
+        }
+    }
+
+    /// <summary>Slow, calm drift for the small group of Bagan festival balloons.</summary>
+    public sealed class BaganBalloonDrift : MonoBehaviour
+    {
+        private Vector3 origin;
+        private float speed;
+        private float phase;
+
+        public void Initialize(Vector3 start, float driftSpeed, float offset)
+        {
+            origin = start;
+            speed = driftSpeed;
+            phase = offset;
+        }
+
+        private void Update()
+        {
+            float t = Time.time * speed + phase;
+            transform.position = origin + new Vector3(Mathf.Sin(t) * 2.8f, Mathf.Sin(t * 0.65f) * 0.65f, Mathf.Cos(t * 0.72f) * 1.8f);
+            transform.rotation = Quaternion.Euler(Mathf.Sin(t * 0.7f) * 1.5f, Mathf.Sin(t * 0.35f) * 3.2f, Mathf.Cos(t * 0.6f) * 1.2f);
         }
     }
 }

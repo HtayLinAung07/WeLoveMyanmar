@@ -1,13 +1,5 @@
 # Run and edit Eldoria
 
-## Play online and share with friends
-
-Open [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/) in a desktop browser, or share that link with friends. The WebGL player starts in the page after loading; create a local account or sign in to enter the game. Phones and tablets show touch controls.
-
-This is a single-player prototype. Each friend plays their own session and saves progress in their browser/device; players do not share a multiplayer world.
-
-Desktop controls: **WASD** move, mouse to look, mouse wheel to zoom, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause.
-
 ## Play the Windows build
 
 1. Open `C:\Users\Lin\OneDrive\Desktop\Game\Builds\Windows\Eldoria_Bagan.exe` in File Explorer, or run this from PowerShell:
@@ -20,6 +12,14 @@ Desktop controls: **WASD** move, mouse to look, mouse wheel to zoom, **Shift** r
 
 2. Create a local account or sign in. The Mixamo character appears after you enter the playable world; the title and account screens do not show the player. In local mode, account records and progress are saved on this computer.
 3. Use WASD to move, the mouse to orbit, the wheel to zoom, Shift to run, Space to jump, **C** to sit on a nearby available seat (or on the ground if no seat is nearby), **V** to stand, and **B** to play the stair-climb animation. E greets/interacts, and the left mouse button performs a melee strike. Press C by a bus shelter to use its bench. Boarding the shuttle seats the traveler inside. Press R at a Route A shelter to open the live timetable; when the shuttle is stopped with its doors open, press R once to pay 5 coins and board. I opens inventory, M opens the map, J opens the journal, and Esc opens pause.
+
+## Visit the Bagan sanctuary
+
+Walk from the starting village toward the Bagan temple sign and the tall brick sanctuary nearby. Its front arch is open; walk through it to enter the bright interior. Stand on the red prayer mat facing the seated golden Buddha and press **E**. The character bows and holds a short prayer pose; press **E** or **V** to rise early, or let the prayer finish. On touch screens, use the **Talk / Exit** button at the mat.
+
+## Play in a phone or tablet browser
+
+Open the WebGL game link in the phone browser and enter the playable world. The game detects touch-capable browsers and shows an on-screen joystick, a drag area for looking around, and labeled shortcut buttons for Bag, Map, Journal, Sit, Stand, Pause, Talk/Exit, Bus, Climb, Jump, Run, Attack, and camera zoom. These buttons perform the same actions as the desktop keys; the Bus button is the mobile equivalent of **R** and still uses the in-game fare confirmation. To pray inside the Bagan sanctuary, walk through the front arch, stand at the red mat facing the Buddha, and tap **Talk / Exit**.
    The traveler now uses the supplied briefcase standing idle, Foot IK for standing and walking, and a slower default walking pace so the feet track the ground more naturally.
 4. After boarding, choose a stop with the mouse or the up/down arrows, then press Enter or **Confirm ride to ...**. Change or cancel a destination without another charge. The shuttle follows the laterite main road and exits only at an open-door stop. The paid trip resumes after relaunch.
 5. On Android phones and tablets, hold the left virtual joystick to move. Drag the right side of the screen to look around and pinch or use the Zoom buttons to change camera distance. The on-screen buttons cover jump, run, attack, interact/exit, bus, climb, sit, stand, inventory, map, journal, pause, and zoom. Keep the device in landscape orientation.
@@ -40,7 +40,7 @@ Open the folder in Unity Hub, then open the entry scene and press Play. To open 
 
 The Unity Editor menu **Eldoria → Build Windows executable** writes the current game to `Builds\Windows\Eldoria_Bagan.exe`.
 
-The Unity Editor menu **Eldoria → Build Web for Vercel** writes a browser build to `Builds\WebGL`. The public repository includes the published WebGL output at its root and Vercel compression headers in `vercel.json`. After rebuilding, copy the generated `index.html`, `Build`, and `TemplateData` into the repository root and push to `main` to redeploy.
+The Unity Editor menu **Eldoria → Build Web for Vercel** writes a browser build to `Builds\WebGL`. Upload that build output—not the Unity project source—to the `welovemyanmar` repository, then connect that repository to Vercel with **Other** as the framework and `.` as the output directory.
 
 The Unity Editor menu **Eldoria → Build Android APK** writes `Builds\Android\Eldoria_Bagan.apk` when Android Build Support, Android SDK & NDK Tools, and OpenJDK are installed for this Unity Editor version.
 

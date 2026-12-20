@@ -4,7 +4,7 @@ namespace Eldoria
 {
     public sealed class WorldInteractable : MonoBehaviour
     {
-        public enum InteractionKind { Guide, Pickup, Sign, Door, Shop, Garage, BusStop, BusVehicle, Vehicle }
+        public enum InteractionKind { Guide, Pickup, Sign, Door, Shop, Garage, BusStop, BusVehicle, Vehicle, Pray }
         public InteractionKind kind;
         public string title;
         public string description;
@@ -37,6 +37,7 @@ namespace Eldoria
                 RideableVehicle vehicle = GetComponent<RideableVehicle>();
                 if (vehicle != null) vehicle.Enter();
             }
+            else if (kind == InteractionKind.Pray) game.PrayAtShrine(this);
             else if (kind == InteractionKind.Pickup)
             {
                 if (itemId == "herb") game.CollectHerb(this, amount);
