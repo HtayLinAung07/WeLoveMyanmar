@@ -210,8 +210,8 @@ namespace Eldoria
                 start.y = GameWorldGenerator.GroundHeight(start.x, start.z);
             GameObject playerObject = new GameObject(Save.characterName);
             playerObject.transform.position = start;
-            // Frame the Bagan pagoda and sunset road in the opening third-person view.
-            playerObject.transform.rotation = Quaternion.Euler(0f, -28f, 0f);
+            // Start along the village lane, with the pagoda on the left and stilt house on the right.
+            playerObject.transform.rotation = Quaternion.Euler(0f, 0f, 0f);
             playerObject.transform.SetParent(worldRoot.transform, true);
             CharacterController controller = playerObject.AddComponent<CharacterController>();
             controller.height = 1.9f; controller.radius = 0.34f; controller.center = new Vector3(0f, 0.95f, 0f);

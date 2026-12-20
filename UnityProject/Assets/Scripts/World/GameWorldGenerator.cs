@@ -11,9 +11,9 @@ namespace Eldoria
             new Vector2(112f,-274f)
         };
         private static readonly Vector2[] VistaRoadNodes = {
-            new Vector2(70f, -42f), new Vector2(56f, -26f), new Vector2(42f, -10f),
-            new Vector2(27f, 4f), new Vector2(12f, 16f), new Vector2(-7f, 26f),
-            new Vector2(-29f, 33f)
+            new Vector2(-42f, -32f), new Vector2(-26f, -25f), new Vector2(-10f, -17f),
+            new Vector2(0f, -9f), new Vector2(13f, 0f), new Vector2(18f, 13f),
+            new Vector2(8f, 21f), new Vector2(-8f, 22f), new Vector2(-18f, 20f)
         };
         private static readonly int[] BusStopNodeIndices = { 0, 4, 6 };
         private const float RoadPointLift = 0.03f;
@@ -334,7 +334,7 @@ namespace Eldoria
         {
             // A large walk-in brick pagoda sits just beyond the bend, with its open
             // doorway facing back toward the player’s starting view.
-            Vector3 templePosition = new Vector3(-31f, Height(-31f, 40f), 40f);
+            Vector3 templePosition = new Vector3(-18f, Height(-18f, 34f), 34f);
             CreateWalkInShrine(root, templePosition, "Sunset road pagoda • open Buddha sanctuary");
             GameObject heroTemple = root.Find("Sunset road pagoda • open Buddha sanctuary • Walk-in pagoda").gameObject;
             heroTemple.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
@@ -342,18 +342,18 @@ namespace Eldoria
 
             // The right side of the scene has a Myanmar teak house lifted above the
             // fields, with a stair, veranda, baskets, and a steep thatch roof.
-            CreateStiltHouse(root, new Vector3(43f, Height(43f, 25f), 25f));
-            CreateMarketStall(root, new Vector3(28f, Height(28f, 7f), 7f), "Roadside fruit stall", new Color(0.70f, 0.30f, 0.13f));
-            CreateMarketStall(root, new Vector3(61f, Height(61f, 34f), 34f), "Village tea stall", new Color(0.66f, 0.40f, 0.20f));
+            CreateStiltHouse(root, new Vector3(29f, Height(29f, 17f), 17f));
+            CreateMarketStall(root, new Vector3(20f, Height(20f, 4f), 4f), "Roadside fruit stall", new Color(0.70f, 0.30f, 0.13f));
+            CreateMarketStall(root, new Vector3(51f, Height(51f, 34f), 34f), "Village tea stall", new Color(0.66f, 0.40f, 0.20f));
             CreateRiceFields(root);
 
             // A broad tamarind canopy frames the left edge; palms and smaller shade
             // trees frame the right without blocking the road or shrine entrance.
-            CreateVistaTree(root, "Large framing tamarind • left", -53f, 4f, 3.8f, false);
-            CreateVistaTree(root, "Tamarind grove • pagoda side", -53f, 51f, 2.2f, false);
-            CreateVistaTree(root, "Sugar palm • village edge", 77f, 4f, 2.6f, true);
-            CreateVistaTree(root, "Sugar palm • fields", 86f, 42f, 2.3f, true);
-            CreateVistaTree(root, "Tamarind • village lane", 66f, -4f, 1.7f, false);
+            CreateVistaTree(root, "Large framing tamarind • left", -31f, 11f, 2.8f, false);
+            CreateVistaTree(root, "Tamarind grove • pagoda side", -42f, 48f, 2.2f, false);
+            CreateVistaTree(root, "Sugar palm • village edge", 52f, 18f, 2.6f, true);
+            CreateVistaTree(root, "Sugar palm • fields", 60f, 48f, 2.3f, true);
+            CreateVistaTree(root, "Tamarind • village lane", 39f, 2f, 1.7f, false);
         }
 
         private static void CreateVistaTree(Transform root, string name, float x, float z, float scale, bool palm)
@@ -432,7 +432,7 @@ namespace Eldoria
             Color soil = new Color(0.36f, 0.30f, 0.18f);
             Color green = new Color(0.31f, 0.43f, 0.18f);
             Vector3[] plots = {
-                new Vector3(98f, 0f, -4f), new Vector3(113f, 0f, 23f), new Vector3(90f, 0f, 49f)
+                new Vector3(75f, 0f, -4f), new Vector3(88f, 0f, 23f), new Vector3(75f, 0f, 49f)
             };
             for (int field = 0; field < plots.Length; field++)
             {
