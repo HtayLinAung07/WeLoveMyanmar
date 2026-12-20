@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 namespace Eldoria
@@ -6,6 +7,35 @@ namespace Eldoria
     /// <summary>Touch joystick, camera gestures, and shortcut buttons for phones and tablets.</summary>
     public sealed class MobileTouchControls : MonoBehaviour
     {
+#if UNITY_WEBGL && !UNITY_EDITOR
+        [DllImport("__Internal")]
+        private static extern int Eldoria_IsTouchDevice();
+#endif
+
+        private static bool touchPlatformChecked;
+        private static bool touchPlatformAvailable;
+
+        /// <summary>
+        /// WebGL reports itself as a desktop platform even in a phone browser. Ask the
+        /// browser whether it supports touch so the on-screen controls also appear there.
+        /// </summary>
+        public static bool TouchInputAvailable
+        {
+            get
+            {
+                if (!touchPlatformChecked)
+                {
+                    touchPlatformAvailable = Application.isMobilePlatform || Input.touchSupported;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                    try { touchPlatformAvailable |= Eldoria_IsTouchDevice() != 0; }
+                    catch (System.Exception) { /* Keep Unity's platform/input result as fallback. */ }
+#endif
+                    touchPlatformChecked = true;
+                }
+                return touchPlatformAvailable;
+            }
+        }
+
         public enum Action
         {
             Jump, Run, Attack, Interact, RideBus, Climb, Sit, Stand, Pause,
@@ -55,7 +85,7 @@ namespace Eldoria
         public Vector2 MovementInput { get { return IsActive ? movementInput : Vector2.zero; } }
         public bool RunHeld { get { return IsActive && heldActions.Contains(Action.Run); } }
         public bool IsHeld(Action action) { return IsActive && heldActions.Contains(action); }
-        private bool IsActive { get { return Application.isMobilePlatform && game != null && game.CanControl; } }
+        private bool IsActive { get { return TouchInputAvailable && game != null && game.CanControl; } }
 
         public void Initialize(GameBootstrap owner) { game = owner; }
 

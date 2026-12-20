@@ -378,7 +378,7 @@ namespace Eldoria
                 DrawRect(new Rect(412, 26, 456, 42), new Color(0.025f,0.045f,0.047f,0.86f));
                 DrawLabel(arrow + "  " + game.NavigationLabel + "  •  " + direction.magnitude.ToString("0") + " m", new Rect(425,28,430,36),15,Gold,FontStyle.Bold,TextAnchor.MiddleCenter);
             }
-            if (!Application.isMobilePlatform)
+            if (!MobileTouchControls.TouchInputAvailable)
             {
                 DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
                 DrawLabel("[C] sit on seat / ground    [V] stand    [B] climb", new Rect(356, 661, 570, 18), 12, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);

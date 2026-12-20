@@ -45,7 +45,7 @@ namespace Eldoria
 
         private void Awake()
         {
-            if (Application.isMobilePlatform) Input.simulateMouseWithTouches = true;
+            if (MobileTouchControls.TouchInputAvailable) Input.simulateMouseWithTouches = true;
             GameSettings.Apply();
             Save = new GameSave(); Save.EnsureDefaults();
             UI = GetComponent<GameUI>();

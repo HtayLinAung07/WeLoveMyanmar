@@ -6,7 +6,7 @@ WLM
 
 Open the public browser game: [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/). It runs in a desktop or mobile browser; allow the first load to finish, then create a local account or sign in.
 
-Desktop controls: **WASD** move, mouse look, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause. Touch controls are shown on phones and tablets.
+Desktop controls: **WASD** move, mouse look, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause. On phones and tablets, use the on-screen movement joystick, drag the right side to look around, and tap the labeled shortcut buttons: Bag, Map, Journal, Sit, Stand, Pause, Talk/Exit, Bus, Climb, Jump, Run, Attack, and camera zoom. The Bus button uses the same 5-coin fare confirmation as **R**.
 
 This is a single-player prototype. Each friend can open the same link and play their own session; saves are local to that browser/device.
 
