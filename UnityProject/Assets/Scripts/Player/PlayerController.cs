@@ -11,7 +11,7 @@ namespace Eldoria
         public float runSpeed = 6.2f;
         public float jumpHeight = 1.45f;
         public float gravity = -23f;
-        public float pitch = 18f;
+        public float pitch = 9f;
         public bool IsDriving { get; private set; }
 
         private CharacterController motor;
@@ -40,7 +40,7 @@ namespace Eldoria
             viewCamera = cameraRef;
             if (save != null)
             {
-                pitch = 18f;
+                pitch = 9f;
                 if (new Vector3(save.worldX, save.worldY, save.worldZ).sqrMagnitude > 20f)
                     transform.position = new Vector3(save.worldX, save.worldY, save.worldZ);
             }
