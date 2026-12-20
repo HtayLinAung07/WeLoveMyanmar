@@ -216,6 +216,7 @@ namespace Eldoria
             CharacterController controller = playerObject.AddComponent<CharacterController>();
             controller.height = 1.9f; controller.radius = 0.34f; controller.center = new Vector3(0f, 0.95f, 0f);
             controller.slopeLimit = 47f; controller.stepOffset = 0.36f; controller.skinWidth = 0.06f;
+            controller.detectCollisions = true;
             playerProxy = playerObject.AddComponent<PlayerInputProxy>();
             GameObject cameraObject = Camera.main != null ? Camera.main.gameObject : new GameObject("Main Camera");
             cameraObject.tag = "MainCamera";

@@ -334,7 +334,9 @@ namespace Eldoria
         {
             // A large walk-in brick pagoda sits just beyond the bend, with its open
             // doorway facing back toward the player’s starting view.
-            Vector3 templePosition = new Vector3(-18f, Height(-18f, 34f), 34f);
+            // Keep the hero temple in the opening camera view and close to the
+            // village road, like the near-left pagoda in the supplied reference.
+            Vector3 templePosition = new Vector3(-15f, Height(-15f, 26f), 26f);
             CreateWalkInShrine(root, templePosition, "Sunset road pagoda • open Buddha sanctuary");
             GameObject heroTemple = root.Find("Sunset road pagoda • open Buddha sanctuary • Walk-in pagoda").gameObject;
             heroTemple.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
@@ -466,19 +468,36 @@ namespace Eldoria
                     {
                         Vector3 point = Vector3.Lerp(a, b, post / (float)count) + offset;
                         point.y = Height(point.x, point.z);
-                        Primitive(root, "Low teak roadside fence post", PrimitiveType.Cylinder,
-                            point + Vector3.up * 0.55f, new Vector3(0.09f, 0.55f, 0.09f), timber, false);
+                        // Physical posts stop the player walking through the yard edge.
+                        // Leave a clear gap for the pagoda entrance path.
+                        if (Vector2.Distance(new Vector2(point.x, point.z), new Vector2(-15f, 19.6f)) > 3.3f)
+                            Primitive(root, "Low teak roadside fence post", PrimitiveType.Cylinder,
+                                point + Vector3.up * 0.55f, new Vector3(0.09f, 0.55f, 0.09f), timber, true);
                     }
                     Vector3 center = (a + b) * 0.5f + offset;
                     center.y = Height(center.x, center.z);
                     for (int rail = 0; rail < 2; rail++)
                     {
+                        Vector3 railStart = center - direction * 0.5f;
+                        Vector3 railEnd = center + direction * 0.5f;
+                        if (DistanceToSegmentXZ(new Vector2(-15f, 19.6f), railStart, railEnd) < 3.3f)
+                            continue;
                         GameObject beam = Primitive(root, "Woven teak roadside fence rail", PrimitiveType.Cube,
-                            center + Vector3.up * (0.48f + rail * 0.45f), new Vector3(length + 0.25f, 0.10f, 0.12f), timber, false);
+                            center + Vector3.up * (0.48f + rail * 0.45f), new Vector3(length + 0.25f, 0.10f, 0.12f), timber, true);
                         beam.transform.rotation = Quaternion.AngleAxis(Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg, Vector3.up);
                     }
                 }
             }
+        }
+
+        private static float DistanceToSegmentXZ(Vector2 point, Vector3 a, Vector3 b)
+        {
+            Vector2 start = new Vector2(a.x, a.z);
+            Vector2 segment = new Vector2(b.x - a.x, b.z - a.z);
+            float t = segment.sqrMagnitude > 0.0001f
+                ? Mathf.Clamp01(Vector2.Dot(point - start, segment) / segment.sqrMagnitude)
+                : 0f;
+            return Vector2.Distance(point, start + segment * t);
         }
 
         private static void CreateMountainBackdrops(Transform root)

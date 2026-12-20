@@ -79,7 +79,7 @@ namespace Eldoria
     [Serializable]
     public sealed class GameSave
     {
-        public int saveVersion = 2;
+        public int saveVersion = 3;
         public bool characterCreated;
         public string characterName = "Wanderer";
         public int skinTone;
@@ -138,6 +138,20 @@ namespace Eldoria
                 busDestinationStop = -1;
                 busAtStop = true;
                 saveVersion = 2;
+            }
+            if (saveVersion < 3)
+            {
+                // Put existing players back at the updated Bagan village viewpoint
+                // once, while preserving their character, inventory and progress.
+                // A paid active bus ride keeps its saved position and route.
+                if (!busRideActive)
+                {
+                    Vector3 scenicStart = GameWorldGenerator.SpawnPoint;
+                    worldX = scenicStart.x;
+                    worldY = scenicStart.y;
+                    worldZ = scenicStart.z;
+                }
+                saveVersion = 3;
             }
             if (inventory == null) inventory = new List<InventoryEntry>();
             if (completedMissions == null) completedMissions = new List<string>();
