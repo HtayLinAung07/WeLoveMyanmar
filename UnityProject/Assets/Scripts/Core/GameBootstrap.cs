@@ -154,6 +154,26 @@ namespace Eldoria
             else EnterWorld();
         }
 
+        // A guest profile uses the same local save path as other accounts, but has
+        // no login or registration requirement. This lets a new player move as soon
+        // as they choose Play as Guest and preserves their progress on this device.
+        public void PlayAsGuest()
+        {
+            AccountRecord guest = new AccountRecord { username = "Guest" };
+            CurrentAccount = guest;
+            Save = SaveService.Load(guest);
+            Save.EnsureDefaults();
+            CurrentBusStop = Mathf.Clamp(Save.currentBusStop, 0, WorldLocationCatalog.StopCount - 1);
+            ExpireRentals();
+            if (!Save.characterCreated)
+            {
+                Save.characterName = "Wanderer";
+                Save.characterCreated = true;
+                SaveService.Save(guest, Save);
+            }
+            EnterWorld();
+        }
+
         public void CreateCharacter(string characterName, int skin, int hair, int outfit)
         {
             if (CurrentAccount == null) return;

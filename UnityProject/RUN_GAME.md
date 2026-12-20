@@ -10,7 +10,7 @@
 
    If Eldoria was already running during the rebuild, close that game window and launch it again to load the updated character and animations.
 
-2. Create a local account or sign in. The Mixamo character appears after you enter the playable world; the title and account screens do not show the player. In local mode, account records and progress are saved on this computer.
+2. On the title screen, choose **Play as Guest** to enter the world immediately without logging in or creating an account. Guest progress saves on this device and is restored next time you use guest play. Sign-in and registration remain optional. The Mixamo character appears after the title screen; the title and account screens do not show the player.
 3. Use WASD to move, the mouse to orbit, the wheel to zoom, Shift to run, Space to jump, **C** to sit on a nearby available seat (or on the ground if no seat is nearby), **V** to stand, and **B** to play the stair-climb animation. E greets/interacts, and the left mouse button performs a melee strike. Press C by a bus shelter to use its bench. Boarding the shuttle seats the traveler inside. Press R at a Route A shelter to open the live timetable; when the shuttle is stopped with its doors open, press R once to pay 5 coins and board. I opens inventory, M opens the map, J opens the journal, and Esc opens pause.
 
 ## Visit the Bagan sanctuary

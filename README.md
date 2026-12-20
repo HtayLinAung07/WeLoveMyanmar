@@ -4,7 +4,7 @@ WLM
 
 ## Play Eldoria
 
-Open the public browser game: [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/). It runs in a desktop or mobile browser; allow the first load to finish, then create a local account or sign in.
+Open the public browser game: [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/). It runs in a desktop or mobile browser; allow the first load to finish, then choose **Play as Guest** to enter without logging in. Guest progress saves in that browser on that device. Creating an account or signing in remains optional.
 
 Desktop controls: **WASD** move, mouse look, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause. On phones and tablets, use the on-screen movement joystick, drag the right side to look around, and tap the labeled shortcut buttons: Bag, Map, Journal, Sit, Stand, Pause, Talk/Exit, Bus, Climb, Jump, Run, Attack, and camera zoom. The Bus button uses the same 5-coin fare confirmation as **R**.
 

@@ -6,7 +6,7 @@ A small, single-player 3D RPG prototype built with Unity 6 and C#. Its procedura
 
 - Open this folder in Unity **6000.6.8f1**.
 - Open `Assets/Scenes/Willowmere.unity` and press Play, or run `Builds/Windows/Eldoria_Bagan.exe` after a Windows build. The scene asset keeps its original filename for compatibility; the generated world is Bagan.
-- The title screen lets you create a local account or sign in to one already stored on this computer.
+- The title screen lets you enter immediately as a guest, or optionally create a local account or sign in.
 
 ## Controls
 
@@ -40,7 +40,7 @@ A small, single-player 3D RPG prototype built with Unity 6 and C#. Its procedura
 ## Prototype features
 
 - Local registration and login with username/email validation and salted PBKDF2-HMAC-SHA256 password hashes. Passwords are not saved in plaintext. When `Assets/Resources/FirebaseAuthConfig.json` is configured, Firebase handles email/password sign-in, email verification, and password reset.
-- Per-account character creation and progress saves, inventory, level/XP, health, stamina, cash and coin balances, transaction history, completed missions, owned/rented vehicle records, world position, and day/night time.
+- Per-profile character and progress saves, including a persistent guest profile stored on the current device, inventory, level/XP, health, stamina, cash and coin balances, transaction history, completed missions, owned/rented vehicle records, world position, and day/night time.
 - A 680 m procedural Bagan plain beside a broad river, with Myanmar timber houses, a village well, laterite road, sugar palms, tamarind shade trees, dry scrub, weathered brick, major temple landmarks, small stupas, pickups, a guide, and hostile plain raiders.
 - A walk-in Bagan Buddha sanctuary with an open brick arch, warm-lit interior, vaulted details, golden seated Buddha, prayer mat, and a short bowing prayer interaction. Drifting hot-air balloons add the festival skyline shown in the reference images.
 - Third-person movement, running, jumping, mouse camera, the imported Mixamo Ch31 human character, a Humanoid Avatar and Animator Controller, selectable skin/clothing tints, greeting and melee gestures, basic combat, NPC quest dialogue, item collection, shops, parcel delivery, doors and furnished interiors, minimap, clickable waypoint map, GPS route guidance, pause/settings screens, day/night lighting, and procedural wind ambience.

@@ -184,11 +184,13 @@ namespace Eldoria
             DrawLabel("ELDORIA", new Rect(0, 108, 1280, 72), 62, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
             DrawLabel("BAGAN  •  MYANMAR", new Rect(0, 177, 1280, 30), 17, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
             DrawLabel("Walk the temple plain beside the Ayeyarwady.", new Rect(0, 211, 1280, 34), 18, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
-            DrawPanel(new Rect(472, 302, 336, 268));
-            DrawLabel("BEGIN YOUR JOURNEY", new Rect(494, 322, 292, 34), 16, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
-            if (DrawButton("Sign in", new Rect(520, 371, 240, 48))) SetPage(Page.Login);
-            if (DrawButton("Create an account", new Rect(520, 429, 240, 48))) SetPage(Page.Register);
-            DrawLabel("Single-player prototype  •  Local account and save data", new Rect(0, 636, 1280, 28), 14, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+            DrawPanel(new Rect(472, 292, 336, 330));
+            DrawLabel("BEGIN YOUR JOURNEY", new Rect(494, 311, 292, 34), 16, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
+            if (DrawButton("Play as Guest", new Rect(520, 355, 240, 48))) game.PlayAsGuest();
+            if (DrawButton("Sign in", new Rect(520, 413, 240, 48))) SetPage(Page.Login);
+            if (DrawButton("Create an account", new Rect(520, 471, 240, 48))) SetPage(Page.Register);
+            DrawLabel("Guest play saves on this device. Login is optional.", new Rect(496, 529, 288, 44), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+            DrawLabel("Single-player  •  Play now or keep an account", new Rect(0, 636, 1280, 28), 14, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
             DrawLabel("Unity  •  C#  •  Procedural world", new Rect(0, 663, 1280, 22), 12, new Color(0.43f,0.51f,0.47f), FontStyle.Normal, TextAnchor.MiddleCenter);
         }
 
