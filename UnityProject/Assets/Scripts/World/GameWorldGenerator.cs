@@ -473,7 +473,7 @@ namespace Eldoria
 
         private static void CreateLandmarks(Transform root)
         {
-            CreatePagoda(root, "Ananda-inspired temple", new Vector3(-176f, Height(-176f,144f),144f), 17f, new Color(0.65f,0.38f,0.25f), false);
+            CreateWalkInShrine(root, new Vector3(-176f, Height(-176f,144f),144f), "Ananda-inspired Buddha temple");
             CreatePagoda(root, "Dhammayangyi-inspired temple", new Vector3(192f, Height(192f,104f),104f), 21f, new Color(0.60f,0.34f,0.23f), false);
             CreatePagoda(root, "Shwezigon-inspired gilded zedi", new Vector3(-218f, Height(-218f,-88f),-88f), 14f, new Color(0.76f,0.56f,0.25f), true);
             System.Random monuments = new System.Random(2026);
@@ -487,7 +487,7 @@ namespace Eldoria
                 float size = 4.2f + (float)monuments.NextDouble() * 2.4f;
                 CreatePagoda(root, "Bagan brick stupa " + (i + 1), new Vector3(x,Height(x,z),z), size, new Color(0.61f,0.37f,0.25f), false);
             }
-            CreateWalkInShrine(root, new Vector3(48f, Height(48f,-46f), -46f));
+            CreateWalkInShrine(root, new Vector3(48f, Height(48f,-46f), -46f), "Nyaung U Buddha hall");
             Vector3 signPos = new Vector3(28f, Height(28f,-42f), -42f);
             GameObject sign = new GameObject("Bagan temple plain marker"); sign.transform.SetParent(root, false); sign.transform.position = signPos;
             Primitive(sign.transform,"Post",PrimitiveType.Cylinder,new Vector3(0f,1.25f,0f),new Vector3(0.13f,1.25f,0.13f),new Color(0.35f,0.25f,0.15f),true);
@@ -509,9 +509,9 @@ namespace Eldoria
         }
 
         /// <summary>A fully walkable brick vihara with a bright interior and a respectful prayer point.</summary>
-        private static void CreateWalkInShrine(Transform parent, Vector3 position)
+        private static void CreateWalkInShrine(Transform parent, Vector3 position, string shrineName)
         {
-            GameObject shrine = new GameObject("Bagan • Walk-in Buddha sanctuary");
+            GameObject shrine = new GameObject(shrineName + " • Walk-in pagoda");
             shrine.transform.SetParent(parent, false);
             shrine.transform.position = position;
 
@@ -525,6 +525,14 @@ namespace Eldoria
             // while the side and rear walls keep the room feeling enclosed.
             Primitive(shrine.transform, "Temple sandstone floor", PrimitiveType.Cube,
                 new Vector3(0f, 0.02f, 0f), new Vector3(13f, 0.28f, 13f), sandstone, true);
+            // A low paved approach makes the open entrance easy to spot and walk through.
+            Primitive(shrine.transform, "Sandstone entrance landing", PrimitiveType.Cube,
+                new Vector3(0f, 0.08f, 7.30f), new Vector3(4.75f, 0.16f, 1.90f), sandstone, true);
+            Primitive(shrine.transform, "Laterite approach path", PrimitiveType.Cube,
+                new Vector3(0f, 0.055f, 9.55f), new Vector3(4.35f, 0.11f, 2.75f),
+                new Color(0.55f, 0.29f, 0.19f), true);
+            Primitive(shrine.transform, "Front threshold gold inlay", PrimitiveType.Cube,
+                new Vector3(0f, 0.18f, 6.40f), new Vector3(3.75f, 0.035f, 0.14f), gold, false);
             Primitive(shrine.transform, "Rear brick wall", PrimitiveType.Cube,
                 new Vector3(0f, 3.05f, -6.42f), new Vector3(13f, 6.05f, 0.32f), brick, true);
             Primitive(shrine.transform, "Left brick wall", PrimitiveType.Cube,
@@ -620,6 +628,19 @@ namespace Eldoria
                 new Vector3(0.68f, 2.95f, -4.48f), new Vector3(0.43f, 0.62f, 0.48f), gold, false);
             Primitive(shrine.transform, "Buddha head", PrimitiveType.Sphere,
                 new Vector3(0f, 3.77f, -4.5f), new Vector3(0.60f, 0.71f, 0.55f), gold, false);
+            // Fine facial features make the golden figure read clearly as a Buddha
+            // from the doorway and from the central prayer mat.
+            Color faceShadow = new Color(0.30f, 0.18f, 0.10f);
+            Primitive(shrine.transform, "Buddha left eye", PrimitiveType.Sphere,
+                new Vector3(-0.19f, 3.87f, -4.205f), new Vector3(0.085f, 0.045f, 0.035f), faceShadow, false);
+            Primitive(shrine.transform, "Buddha right eye", PrimitiveType.Sphere,
+                new Vector3(0.19f, 3.87f, -4.205f), new Vector3(0.085f, 0.045f, 0.035f), faceShadow, false);
+            Primitive(shrine.transform, "Buddha nose", PrimitiveType.Sphere,
+                new Vector3(0f, 3.77f, -4.17f), new Vector3(0.09f, 0.16f, 0.09f), gold, false);
+            Primitive(shrine.transform, "Buddha calm smile", PrimitiveType.Sphere,
+                new Vector3(0f, 3.60f, -4.205f), new Vector3(0.14f, 0.035f, 0.035f), faceShadow, false);
+            Primitive(shrine.transform, "Buddha forehead urna", PrimitiveType.Sphere,
+                new Vector3(0f, 4.02f, -4.205f), new Vector3(0.055f, 0.055f, 0.04f), gold, false);
             Primitive(shrine.transform, "Buddha ushnisha", PrimitiveType.Sphere,
                 new Vector3(0f, 4.37f, -4.5f), new Vector3(0.25f, 0.32f, 0.25f), gold, false);
             Primitive(shrine.transform, "Buddha left ear", PrimitiveType.Sphere,

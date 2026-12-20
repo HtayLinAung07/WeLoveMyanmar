@@ -56,11 +56,11 @@ namespace Eldoria
                 new WorldMapLocation("cafe", "Ayeyarwady Teahouse", "Café", new Vector3(22f, GameWorldGenerator.Height(22f, 13f), 13f)),
                 new WorldMapLocation("garage", "Nyaung U Vehicle Yard", "Vehicles", new Vector3(-30f, GameWorldGenerator.Height(-30f, -25f), -25f)),
                 new WorldMapLocation("stop_village", "Nyaung U bus stop", "Bus", BusStop(0)),
-                new WorldMapLocation("trail", "Temple plain marker", "Landmark", new Vector3(28f, GameWorldGenerator.Height(28f, -42f), -42f)),
+                new WorldMapLocation("trail", "Walk-in Buddha hall", "Landmark", new Vector3(48f, GameWorldGenerator.Height(48f, -46f), -46f)),
                 new WorldMapLocation("stop_mid", "Old Bagan stop", "Bus", BusStop(1)),
                 new WorldMapLocation("temple_plain", "Bagan temple plain", "Landmark", new Vector3(112f, GameWorldGenerator.Height(112f, -274f), -274f)),
                 new WorldMapLocation("stop_new_bagan", "New Bagan bus stop", "Bus", BusStop(2)),
-                new WorldMapLocation("ananda_temple", "Ananda-inspired temple", "Landmark", new Vector3(-176f, GameWorldGenerator.Height(-176f, 144f), 144f)),
+                new WorldMapLocation("ananda_temple", "Ananda walk-in Buddha temple", "Landmark", new Vector3(-176f, GameWorldGenerator.Height(-176f, 144f), 144f)),
                 new WorldMapLocation("shwezigon_zedi", "Shwezigon-inspired zedi", "Landmark", new Vector3(-218f, GameWorldGenerator.Height(-218f, -88f), -88f))
             };
         }

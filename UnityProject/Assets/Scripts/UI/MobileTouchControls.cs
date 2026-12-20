@@ -25,10 +25,15 @@ namespace Eldoria
             {
                 if (!touchPlatformChecked)
                 {
-                    touchPlatformAvailable = Application.isMobilePlatform || Input.touchSupported;
 #if UNITY_WEBGL && !UNITY_EDITOR
-                    try { touchPlatformAvailable |= Eldoria_IsTouchDevice() != 0; }
-                    catch (System.Exception) { /* Keep Unity's platform/input result as fallback. */ }
+                    // Browser engines expose touch events on desktop too. Trust the
+                    // WebGL device check so desktop players get the keyboard HUD only.
+                    try { touchPlatformAvailable = Eldoria_IsTouchDevice() != 0; }
+                    catch (System.Exception) { touchPlatformAvailable = Application.isMobilePlatform; }
+#else
+                    // Touch-enabled Windows laptops and monitors should still use the
+                    // desktop controls; this overlay is for phones and tablets.
+                    touchPlatformAvailable = Application.isMobilePlatform;
 #endif
                     touchPlatformChecked = true;
                 }
