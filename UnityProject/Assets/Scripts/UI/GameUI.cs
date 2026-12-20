@@ -26,6 +26,8 @@ namespace Eldoria
         public int PendingBusDestinationStop { get { return pendingBusDestinationStop; } }
         private Texture2D whiteTexture;
         private Texture2D circleTexture;
+        private Texture2D dayIcon;
+        private Texture2D nightIcon;
         private readonly Dictionary<int, GUIStyle> labels = new Dictionary<int, GUIStyle>();
         private GUIStyle boxStyle;
         private GUIStyle buttonStyle;
@@ -107,6 +109,8 @@ namespace Eldoria
         {
             if (whiteTexture == null) { whiteTexture = new Texture2D(1, 1); whiteTexture.SetPixel(0, 0, Color.white); whiteTexture.Apply(); }
             if (circleTexture == null) circleTexture = CreateCircleTexture();
+            if (dayIcon == null) dayIcon = Resources.Load<Texture2D>("UI/DayIcon");
+            if (nightIcon == null) nightIcon = Resources.Load<Texture2D>("UI/NightIcon");
             float scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
             GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1280f * scale) * 0.5f, (Screen.height - 720f * scale) * 0.5f, 0f), Quaternion.identity, Vector3.one * scale);
             SetupStyles();
@@ -778,21 +782,49 @@ namespace Eldoria
             if (DrawButton(GameSettings.HighQuality ? "High" : "Low", new Rect(694, 278, 170, 40))) GameSettings.HighQuality = !GameSettings.HighQuality;
             DrawLabel("Time of day", new Rect(423, 333, 170, 28), 16, Ink);
             GameSettings.LightingMode mode = GameSettings.TimeOfDay;
-            string dayLabel = mode == GameSettings.LightingMode.Day ? "✓ Day" : "Day";
-            string nightLabel = mode == GameSettings.LightingMode.Night ? "✓ Night" : "Night";
+            Rect dayButton = new Rect(423, 360, 190, 78);
+            Rect nightButton = new Rect(627, 360, 190, 78);
+            bool daySelected = mode == GameSettings.LightingMode.Day;
+            bool nightSelected = mode == GameSettings.LightingMode.Night;
+            if (DrawButton(string.Empty, dayButton)) game.SetTimeOfDay(GameSettings.LightingMode.Day);
+            if (DrawButton(string.Empty, nightButton)) game.SetTimeOfDay(GameSettings.LightingMode.Night);
+            DrawLightingChoice(dayButton, dayIcon, "DAY", daySelected);
+            DrawLightingChoice(nightButton, nightIcon, "NIGHT", nightSelected);
+
             string cycleLabel = mode == GameSettings.LightingMode.Cycle ? "✓ Cycle" : "Cycle";
             string sunsetLabel = mode == GameSettings.LightingMode.Sunset ? "✓ Sunset" : "Sunset";
-            if (DrawButton(dayLabel, new Rect(423, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Day);
-            if (DrawButton(nightLabel, new Rect(536, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Night);
-            if (DrawButton(cycleLabel, new Rect(649, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Cycle);
-            if (DrawButton(sunsetLabel, new Rect(762, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Sunset);
-            if (DrawButton(Screen.fullScreen ? "Windowed mode" : "Fullscreen", new Rect(423, 424, 210, 42))) Screen.fullScreen = !Screen.fullScreen;
-            DrawLabel("Your lighting choice is saved on this device.", new Rect(413, 474, 454, 32), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
-            if (DrawButton(game.IsInWorld ? "Back" : "Return to title", new Rect(500, 530, 280, 46)))
+            if (DrawButton(cycleLabel, new Rect(461, 448, 150, 36))) game.SetTimeOfDay(GameSettings.LightingMode.Cycle);
+            if (DrawButton(sunsetLabel, new Rect(627, 448, 150, 36))) game.SetTimeOfDay(GameSettings.LightingMode.Sunset);
+            if (DrawButton(Screen.fullScreen ? "Windowed mode" : "Fullscreen", new Rect(423, 493, 394, 38))) Screen.fullScreen = !Screen.fullScreen;
+            DrawLabel("Your lighting choice is saved on this device.", new Rect(413, 532, 454, 24), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+            if (DrawButton(game.IsInWorld ? "Back" : "Return to title", new Rect(500, 565, 280, 42)))
             {
                 GameSettings.Save();
                 if (game.IsInWorld) SetPage(Page.Pause); else SetPage(Page.Home);
             }
+        }
+
+        private void DrawLightingChoice(Rect rect, Texture2D icon, string label, bool selected)
+        {
+            if (selected)
+            {
+                Color outline = new Color(0.98f, 0.76f, 0.39f, 0.95f);
+                DrawRect(new Rect(rect.x, rect.y, rect.width, 2f), outline);
+                DrawRect(new Rect(rect.x, rect.yMax - 2f, rect.width, 2f), outline);
+                DrawRect(new Rect(rect.x, rect.y, 2f, rect.height), outline);
+                DrawRect(new Rect(rect.xMax - 2f, rect.y, 2f, rect.height), outline);
+            }
+            if (icon != null)
+            {
+                Color previous = GUI.color;
+                GUI.color = Color.white;
+                GUI.DrawTexture(new Rect(rect.x + 9f, rect.y + 9f, 60f, 60f), icon, ScaleMode.ScaleToFit, true);
+                GUI.color = previous;
+            }
+            DrawLabel(label, new Rect(rect.x + 76f, rect.y + 13f, rect.width - 83f, 27f), 16,
+                selected ? Gold : Ink, FontStyle.Bold);
+            DrawLabel(selected ? "Selected" : "Choose", new Rect(rect.x + 76f, rect.y + 39f, rect.width - 83f, 22f), 12,
+                selected ? Gold : Muted, FontStyle.Normal);
         }
 
         private void DrawDialog()
