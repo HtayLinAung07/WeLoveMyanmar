@@ -8,7 +8,7 @@ Open the public browser game: [welovemyanmar.vercel.app](https://welovemyanmar.v
 
 Desktop controls: **WASD** move, mouse look, **Shift** run, **Space** jump, **E** interact, **R** bus, **I** inventory, **M** map, **J** journal, **Esc** pause. On phones and tablets, use the on-screen movement joystick, drag the right side to look around, and tap the labeled shortcut buttons: Bag, Map, Journal, Sit, Stand, Pause, Talk/Exit, Bus, Climb, Jump, Run, Attack, and camera zoom. The Bus button uses the same 5-coin fare confirmation as **R**.
 
-Explore the Bagan temple plain with brick stupas, dry-zone greenery, the Ayeyarwady river, and drifting hot-air balloons. Walk through the open front arch of the nearby Buddha sanctuary. Inside, stand on the red prayer mat facing the golden Buddha and press **E** (or **Talk / Exit** on mobile) to bow and pray. Press **E** or **V** to rise before the short prayer finishes.
+Explore a warm sunset view across Bagan with a winding laterite village road, a close walk-in brick pagoda, layered temple skyline and mountain ridge, drifting festival balloons, tamarind shade, sugar palms, stilted teak homes, market stalls, rice plots, and the Ayeyarwady river. Walk through the open front arch of the nearby Buddha sanctuary. Inside, stand on the red prayer mat facing the golden Buddha and press **E** (or **Talk / Exit** on mobile) to bow and pray. Press **E** or **V** to rise before the short prayer finishes. Choose Day, Night, Cycle, or Sunset in **Pause → Settings**.
 
 This is a single-player prototype. Each friend can open the same link and play their own session; saves are local to that browser/device.
 

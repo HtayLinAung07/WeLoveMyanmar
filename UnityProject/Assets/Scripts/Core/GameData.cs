@@ -224,39 +224,81 @@ namespace Eldoria
         private const string QualityKey = "Eldoria.HighQuality";
         private const string TimeOfDayKey = "Eldoria.TimeOfDayMode";
 
-        public enum LightingMode { Cycle = 0, Day = 1, Night = 2 }
+        public enum LightingMode { Cycle = 0, Day = 1, Night = 2, Sunset = 3 }
 
         public static float Sensitivity
         {
-            get { return PlayerPrefs.GetFloat(SensitivityKey, 2.2f); }
-            set { PlayerPrefs.SetFloat(SensitivityKey, Mathf.Clamp(value, 0.5f, 6f)); }
+            get { return ReadFloat(SensitivityKey, 2.2f); }
+            set { WriteFloat(SensitivityKey, Mathf.Clamp(value, 0.5f, 6f)); }
         }
         public static float Volume
         {
-            get { return PlayerPrefs.GetFloat(VolumeKey, 0.8f); }
-            set { PlayerPrefs.SetFloat(VolumeKey, Mathf.Clamp01(value)); AudioListener.volume = Mathf.Clamp01(value); }
+            get { return ReadFloat(VolumeKey, 0.8f); }
+            set
+            {
+                float clamped = Mathf.Clamp01(value);
+                WriteFloat(VolumeKey, clamped);
+                AudioListener.volume = clamped;
+            }
         }
         public static bool HighQuality
         {
-            get { return PlayerPrefs.GetInt(QualityKey, 1) == 1; }
+            get { return ReadInt(QualityKey, 1) == 1; }
             set
             {
-                PlayerPrefs.SetInt(QualityKey, value ? 1 : 0);
-                QualitySettings.SetQualityLevel(value ? Mathf.Min(2, QualitySettings.names.Length - 1) : 0, true);
-                QualitySettings.vSyncCount = value ? 1 : 0;
+                WriteInt(QualityKey, value ? 1 : 0);
+                ApplyQuality(value);
             }
         }
 
         public static LightingMode TimeOfDay
         {
-            get { return (LightingMode)Mathf.Clamp(PlayerPrefs.GetInt(TimeOfDayKey, 0), 0, 2); }
-            set { PlayerPrefs.SetInt(TimeOfDayKey, Mathf.Clamp((int)value, 0, 2)); }
+            // The first visit opens at the golden hour shown in the Bagan reference.
+            // Keep a player's saved Day, Night, Cycle, or Sunset choice on later visits.
+            get { return (LightingMode)Mathf.Clamp(ReadInt(TimeOfDayKey, (int)LightingMode.Sunset), 0, 3); }
+            set { WriteInt(TimeOfDayKey, Mathf.Clamp((int)value, 0, 3)); }
         }
 
         public static void Apply()
         {
-            Volume = Volume;
-            HighQuality = HighQuality;
+            AudioListener.volume = Volume;
+            ApplyQuality(HighQuality);
+        }
+
+        public static void Save()
+        {
+            try { PlayerPrefs.Save(); }
+            catch (PlayerPrefsException) { }
+        }
+
+        private static float ReadFloat(string key, float fallback)
+        {
+            try { return PlayerPrefs.GetFloat(key, fallback); }
+            catch (PlayerPrefsException) { return fallback; }
+        }
+
+        private static int ReadInt(string key, int fallback)
+        {
+            try { return PlayerPrefs.GetInt(key, fallback); }
+            catch (PlayerPrefsException) { return fallback; }
+        }
+
+        private static void WriteFloat(string key, float value)
+        {
+            try { PlayerPrefs.SetFloat(key, value); }
+            catch (PlayerPrefsException) { }
+        }
+
+        private static void WriteInt(string key, int value)
+        {
+            try { PlayerPrefs.SetInt(key, value); }
+            catch (PlayerPrefsException) { }
+        }
+
+        private static void ApplyQuality(bool highQuality)
+        {
+            QualitySettings.SetQualityLevel(highQuality ? Mathf.Min(2, QualitySettings.names.Length - 1) : 0, true);
+            QualitySettings.vSyncCount = highQuality ? 1 : 0;
         }
     }
 }

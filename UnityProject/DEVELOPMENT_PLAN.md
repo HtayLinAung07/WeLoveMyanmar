@@ -10,7 +10,7 @@
 ## Phase 1 — Playable prototype (complete)
 
 - Generate the Unity project, stable entry scene, procedural materials, and reusable prefabs.
-- Build a compact explorable Bagan-inspired plain with Myanmar timber houses, the Ayeyarwady, laterite road, sparse dry-zone trees, brick pagodas and stupas, collectibles, a guide, and hostile plain raiders.
+- Build a compact explorable Bagan-inspired plain with Myanmar timber houses, the Ayeyarwady, a winding laterite village lane, sparse dry-zone trees, brick pagodas and stupas, collectibles, a guide, and hostile plain raiders.
 - Implement third-person movement, camera controls, jump/run stamina, basic combat, health, experience, inventory, quests, NPC interaction, and a day/night cycle.
 - Add local registration/login, character customization, per-account progress saves, HUD, minimap, world map, journal, inventory, pause, and settings screens.
 - Produce the Windows build at `Builds/Windows/Eldoria_Bagan.exe`.
@@ -39,4 +39,4 @@
 
 ## Current milestone
 
-Phase 1 is implemented, with the procedural environment refreshed to Bagan, Myanmar. The Unity entry scene keeps its existing asset path so current project setup and saved player data continue to work. Firebase's cloud authentication branch is awaiting project configuration; local authentication and local save/load work. Phases 2–4 are planned work; this prototype is a single-player offline game, not a live-service or multiplayer product.
+Phase 1 is implemented, with the procedural environment refreshed to a Bagan sunset scene in Myanmar: winding village road, open foreground pagoda, stilted teak home, stalls, fields, mountains, temple skyline, drifting balloons, and selectable Day/Night/Cycle/Sunset lighting. The Unity entry scene keeps its existing asset path so current project setup and saved player data continue to work. Firebase's cloud authentication branch is awaiting project configuration; local authentication and local save/load work. Phases 2–4 are planned work; this prototype is a single-player offline game, not a live-service or multiplayer product.

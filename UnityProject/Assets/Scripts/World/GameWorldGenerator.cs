@@ -10,6 +10,11 @@ namespace Eldoria
             new Vector2(34f,-140f), new Vector2(53f,-187f), new Vector2(84f,-232f),
             new Vector2(112f,-274f)
         };
+        private static readonly Vector2[] VistaRoadNodes = {
+            new Vector2(70f, -42f), new Vector2(56f, -26f), new Vector2(42f, -10f),
+            new Vector2(27f, 4f), new Vector2(12f, 16f), new Vector2(-7f, 26f),
+            new Vector2(-29f, 33f)
+        };
         private static readonly int[] BusStopNodeIndices = { 0, 4, 6 };
         private const float RoadPointLift = 0.03f;
         private const float RoadRibbonLift = 0.04f;
@@ -124,10 +129,14 @@ namespace Eldoria
             CreateRoad(root.transform);
             CreateVillage(root.transform, game);
             ScatterTrees(root.transform);
+            CreateReferenceVista(root.transform);
+            CreateMountainBackdrops(root.transform);
             ScatterGround(root.transform);
             ScatterPickups(root.transform);
             CreateEnemies(root.transform, game);
             CreateLandmarks(root.transform);
+            CreateDistantTempleSkyline(root.transform);
+            CreateSunsetClouds(root.transform);
             CreateHotAirBalloons(root.transform);
             CreateTransport(root.transform);
             CreatePedestrians(root.transform);
@@ -166,9 +175,51 @@ namespace Eldoria
             terrain.transform.SetParent(root, false);
             MeshFilter filter = terrain.AddComponent<MeshFilter>(); filter.sharedMesh = mesh;
             MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = RuntimeMaterial.Create(new Color(0.66f, 0.53f, 0.34f), 0.02f);
+            Material ground = RuntimeMaterial.Create(new Color(0.997f, 1f, 1f), 0.02f);
+            ground.color = Color.white;
+            ground.mainTexture = CreateTiledTexture(
+                new Color(0.45f, 0.48f, 0.23f), new Color(0.72f, 0.62f, 0.31f), new Color(0.27f, 0.38f, 0.18f), 5);
+            ground.mainTextureScale = new Vector2(0.92f, 0.92f);
+            renderer.sharedMaterial = ground;
             terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
             terrain.isStatic = true;
+        }
+
+        private static Material CreateRoadMaterial()
+        {
+            Material road = RuntimeMaterial.Create(new Color(0.999f, 1f, 1f), 0.025f);
+            road.color = Color.white;
+            road.mainTexture = CreateTiledTexture(
+                new Color(0.45f, 0.25f, 0.13f), new Color(0.78f, 0.49f, 0.27f), new Color(0.31f, 0.18f, 0.12f), 11);
+            road.mainTextureScale = new Vector2(1.1f, 1.35f);
+            return road;
+        }
+
+        private static Texture2D CreateTiledTexture(Color baseColor, Color sunlitColor, Color shadowColor, int seed)
+        {
+            const int size = 128;
+            Texture2D texture = new Texture2D(size, size, TextureFormat.RGB24, true, false);
+            texture.name = "Procedural Bagan ground texture";
+            texture.wrapMode = TextureWrapMode.Repeat;
+            texture.filterMode = FilterMode.Trilinear;
+            float phase = seed * 0.73f;
+            for (int y = 0; y < size; y++)
+            {
+                float v = y / (float)size;
+                for (int x = 0; x < size; x++)
+                {
+                    float u = x / (float)size;
+                    // Periodic bands keep the procedural ground seamless when tiled.
+                    float broad = Mathf.Sin((u * 3f + Mathf.Sin(v * 6.283f + phase) * 0.12f) * 6.283f);
+                    broad = (broad * Mathf.Cos((v * 2f + phase * 0.07f) * 6.283f) + 1f) * 0.5f;
+                    float grit = (Mathf.Sin((u * 19f + phase) * 6.283f) * Mathf.Cos((v * 23f - phase) * 6.283f) + 1f) * 0.5f;
+                    Color color = Color.Lerp(shadowColor, baseColor, 0.59f + broad * 0.28f);
+                    color = Color.Lerp(color, sunlitColor, grit * 0.08f);
+                    texture.SetPixel(x, y, color);
+                }
+            }
+            texture.Apply(true, true);
+            return texture;
         }
 
         private static void CreateRiver(Transform root)
@@ -211,8 +262,24 @@ namespace Eldoria
             GameObject road = new GameObject("Bagan laterite road • temple plain"); road.transform.SetParent(root, false);
             Mesh mesh = MakeRibbon(points, RoadHalfWidth * 2f, RoadRibbonLift);
             road.AddComponent<MeshFilter>().sharedMesh = mesh;
-            road.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.48f, 0.32f, 0.19f), 0.02f);
+            road.AddComponent<MeshRenderer>().sharedMaterial = CreateRoadMaterial();
             road.AddComponent<MeshCollider>().sharedMesh = mesh;
+
+            // A broad village lane winds toward the temple. The shuttle still follows
+            // MainRoadNodes only, so it never leaves the established bus route.
+            Vector3[] villageLane = new Vector3[VistaRoadNodes.Length];
+            for (int i = 0; i < villageLane.Length; i++)
+                villageLane[i] = new Vector3(VistaRoadNodes[i].x, Height(VistaRoadNodes[i].x, VistaRoadNodes[i].y), VistaRoadNodes[i].y);
+            GameObject laneShoulder = new GameObject("Sunset village lane • sandy shoulders");
+            laneShoulder.transform.SetParent(root, false);
+            laneShoulder.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 10.5f, 0.015f);
+            laneShoulder.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.56f, 0.42f, 0.26f), 0.02f);
+            GameObject lane = new GameObject("Sunset village lane • winding laterite track");
+            lane.transform.SetParent(root, false);
+            lane.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 7.4f, 0.055f);
+            lane.AddComponent<MeshRenderer>().sharedMaterial = CreateRoadMaterial();
+            lane.AddComponent<MeshCollider>().sharedMesh = lane.GetComponent<MeshFilter>().sharedMesh;
+            CreateRoadsideFences(root, villageLane);
         }
 
         private static Mesh MakeRibbon(Vector3[] points, float width, float yLift)
@@ -260,6 +327,235 @@ namespace Eldoria
             npc.kind = WorldInteractable.InteractionKind.Guide;
             npc.title = "Mara, Nyaung U guide";
             npc.description = "The Ayeyarwady banks are full of moonleaf after the rains. Gather three sprigs and I’ll show you the old road through the Bagan temple plain.";
+        }
+
+        /// <summary>Builds the close village framing and roadside details from the Bagan sunset reference.</summary>
+        private static void CreateReferenceVista(Transform root)
+        {
+            // A large walk-in brick pagoda sits just beyond the bend, with its open
+            // doorway facing back toward the player’s starting view.
+            Vector3 templePosition = new Vector3(-31f, Height(-31f, 40f), 40f);
+            CreateWalkInShrine(root, templePosition, "Sunset road pagoda • open Buddha sanctuary");
+            GameObject heroTemple = root.Find("Sunset road pagoda • open Buddha sanctuary • Walk-in pagoda").gameObject;
+            heroTemple.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            heroTemple.transform.localScale = Vector3.one * 1.18f;
+
+            // The right side of the scene has a Myanmar teak house lifted above the
+            // fields, with a stair, veranda, baskets, and a steep thatch roof.
+            CreateStiltHouse(root, new Vector3(43f, Height(43f, 25f), 25f));
+            CreateMarketStall(root, new Vector3(28f, Height(28f, 7f), 7f), "Roadside fruit stall", new Color(0.70f, 0.30f, 0.13f));
+            CreateMarketStall(root, new Vector3(61f, Height(61f, 34f), 34f), "Village tea stall", new Color(0.66f, 0.40f, 0.20f));
+            CreateRiceFields(root);
+
+            // A broad tamarind canopy frames the left edge; palms and smaller shade
+            // trees frame the right without blocking the road or shrine entrance.
+            CreateVistaTree(root, "Large framing tamarind • left", -53f, 4f, 3.8f, false);
+            CreateVistaTree(root, "Tamarind grove • pagoda side", -53f, 51f, 2.2f, false);
+            CreateVistaTree(root, "Sugar palm • village edge", 77f, 4f, 2.6f, true);
+            CreateVistaTree(root, "Sugar palm • fields", 86f, 42f, 2.3f, true);
+            CreateVistaTree(root, "Tamarind • village lane", 66f, -4f, 1.7f, false);
+        }
+
+        private static void CreateVistaTree(Transform root, string name, float x, float z, float scale, bool palm)
+        {
+            GameObject tree = CreateTreeObject(root, palm);
+            tree.name = name;
+            tree.transform.position = new Vector3(x, Height(x, z), z);
+            tree.transform.localScale = new Vector3(scale, scale, scale);
+            tree.transform.rotation = Quaternion.Euler(0f, (x * 13f + z * 7f) % 360f, 0f);
+        }
+
+        private static void CreateStiltHouse(Transform root, Vector3 position)
+        {
+            GameObject house = new GameObject("Raised teak village house • stilt veranda");
+            house.transform.SetParent(root, false);
+            house.transform.position = position;
+            Color teak = new Color(0.24f, 0.13f, 0.075f);
+            Color wall = new Color(0.56f, 0.37f, 0.23f);
+            Color thatch = new Color(0.30f, 0.20f, 0.12f);
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+                Primitive(house.transform, "Tall teak stilt", PrimitiveType.Cylinder,
+                    new Vector3(x * 3.0f, 1.45f, z * 2.8f), new Vector3(0.20f, 1.55f, 0.20f), teak, true);
+            Primitive(house.transform, "Raised timber floor", PrimitiveType.Cube,
+                new Vector3(0f, 3.05f, 0f), new Vector3(7.5f, 0.32f, 7.0f), new Color(0.40f, 0.27f, 0.16f), true);
+            Primitive(house.transform, "Back woven wall", PrimitiveType.Cube,
+                new Vector3(0f, 5.15f, -3.30f), new Vector3(7.0f, 3.8f, 0.18f), wall, true);
+            Primitive(house.transform, "Left woven wall", PrimitiveType.Cube,
+                new Vector3(-3.40f, 5.15f, -0.25f), new Vector3(0.18f, 3.8f, 6.0f), wall, true);
+            Primitive(house.transform, "Right woven wall", PrimitiveType.Cube,
+                new Vector3(3.40f, 5.15f, -0.25f), new Vector3(0.18f, 3.8f, 6.0f), wall, true);
+            Primitive(house.transform, "Open veranda rail", PrimitiveType.Cube,
+                new Vector3(0f, 4.15f, 3.0f), new Vector3(6.5f, 0.16f, 0.14f), teak, false);
+            GameObject roofLeft = Primitive(house.transform, "Thatch roof • left slope", PrimitiveType.Cube,
+                new Vector3(-1.85f, 7.45f, -0.15f), new Vector3(4.6f, 0.36f, 8.0f), thatch, true);
+            roofLeft.transform.localRotation = Quaternion.Euler(0f, 0f, -30f);
+            GameObject roofRight = Primitive(house.transform, "Thatch roof • right slope", PrimitiveType.Cube,
+                new Vector3(1.85f, 7.45f, -0.15f), new Vector3(4.6f, 0.36f, 8.0f), thatch, true);
+            roofRight.transform.localRotation = Quaternion.Euler(0f, 0f, 30f);
+            Primitive(house.transform, "Teak roof ridge", PrimitiveType.Cylinder,
+                new Vector3(0f, 8.58f, -0.15f), new Vector3(0.17f, 4.1f, 0.17f), teak, false).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Primitive(house.transform, "Ladder stair foot", PrimitiveType.Cube,
+                new Vector3(0f, 0.16f, 5.0f), new Vector3(1.6f, 0.28f, 2.4f), new Color(0.40f, 0.27f, 0.16f), true);
+            for (int step = 0; step < 5; step++)
+                Primitive(house.transform, "Timber stair tread", PrimitiveType.Cube,
+                    new Vector3(0f, 0.42f + step * 0.42f, 5.4f - step * 0.43f), new Vector3(1.75f, 0.14f, 0.42f), teak, true);
+            Primitive(house.transform, "Clay storage jar", PrimitiveType.Cylinder,
+                new Vector3(2.55f, 3.70f, 2.0f), new Vector3(0.48f, 0.68f, 0.48f), new Color(0.54f, 0.27f, 0.15f), false);
+            Primitive(house.transform, "Veranda woven basket", PrimitiveType.Cylinder,
+                new Vector3(-2.2f, 3.55f, 2.3f), new Vector3(0.52f, 0.48f, 0.52f), new Color(0.62f, 0.43f, 0.22f), false);
+        }
+
+        private static void CreateMarketStall(Transform root, Vector3 position, string name, Color awning)
+        {
+            GameObject stall = new GameObject(name);
+            stall.transform.SetParent(root, false);
+            stall.transform.position = position;
+            Color timber = new Color(0.32f, 0.20f, 0.12f);
+            for (int x = -1; x <= 1; x += 2)
+            for (int z = -1; z <= 1; z += 2)
+                Primitive(stall.transform, "Bamboo stall post", PrimitiveType.Cylinder,
+                    new Vector3(x * 2.25f, 1.45f, z * 1.65f), new Vector3(0.09f, 1.45f, 0.09f), timber, true);
+            Primitive(stall.transform, "Fruit stall canopy", PrimitiveType.Cube,
+                new Vector3(0f, 2.95f, 0f), new Vector3(5.2f, 0.18f, 4.0f), awning, false);
+            Primitive(stall.transform, "Market counter", PrimitiveType.Cube,
+                new Vector3(0f, 0.85f, 1.05f), new Vector3(4.1f, 0.95f, 0.75f), timber, true);
+            Color[] produce = { new Color(0.80f, 0.55f, 0.13f), new Color(0.48f, 0.55f, 0.16f), new Color(0.72f, 0.24f, 0.12f) };
+            for (int i = 0; i < 6; i++)
+                Primitive(stall.transform, "Basket of market produce", PrimitiveType.Sphere,
+                    new Vector3(-1.5f + (i % 3) * 1.5f, 1.48f, 1.0f + (i / 3) * 0.27f),
+                    new Vector3(0.55f, 0.28f, 0.44f), produce[i % produce.Length], false);
+        }
+
+        private static void CreateRiceFields(Transform root)
+        {
+            Color soil = new Color(0.36f, 0.30f, 0.18f);
+            Color green = new Color(0.31f, 0.43f, 0.18f);
+            Vector3[] plots = {
+                new Vector3(98f, 0f, -4f), new Vector3(113f, 0f, 23f), new Vector3(90f, 0f, 49f)
+            };
+            for (int field = 0; field < plots.Length; field++)
+            {
+                Vector3 p = plots[field]; p.y = Height(p.x, p.z) + 0.025f;
+                Primitive(root, "Bagan village rice field • raised earth bank", PrimitiveType.Cube,
+                    p, new Vector3(25f, 0.13f, 16f), soil, false);
+                for (int row = 0; row < 7; row++)
+                {
+                    Primitive(root, "Rice crop row", PrimitiveType.Cube,
+                        new Vector3(p.x - 10.5f + row * 3.5f, p.y + 0.16f, p.z),
+                        new Vector3(0.55f, 0.22f, 14.5f), green, false);
+                }
+            }
+        }
+
+        private static void CreateRoadsideFences(Transform root, Vector3[] road)
+        {
+            Color timber = new Color(0.30f, 0.20f, 0.12f);
+            for (int segment = 1; segment < road.Length; segment++)
+            {
+                Vector3 a = road[segment - 1];
+                Vector3 b = road[segment];
+                Vector3 direction = b - a;
+                float length = direction.magnitude;
+                Vector3 side = Vector3.Cross(Vector3.up, direction.normalized);
+                int count = Mathf.Max(1, Mathf.CeilToInt(length / 7f));
+                for (int fenceSide = -1; fenceSide <= 1; fenceSide += 2)
+                {
+                    Vector3 offset = side * (5.7f * fenceSide);
+                    for (int post = 0; post <= count; post++)
+                    {
+                        Vector3 point = Vector3.Lerp(a, b, post / (float)count) + offset;
+                        point.y = Height(point.x, point.z);
+                        Primitive(root, "Low teak roadside fence post", PrimitiveType.Cylinder,
+                            point + Vector3.up * 0.55f, new Vector3(0.09f, 0.55f, 0.09f), timber, false);
+                    }
+                    Vector3 center = (a + b) * 0.5f + offset;
+                    center.y = Height(center.x, center.z);
+                    for (int rail = 0; rail < 2; rail++)
+                    {
+                        GameObject beam = Primitive(root, "Woven teak roadside fence rail", PrimitiveType.Cube,
+                            center + Vector3.up * (0.48f + rail * 0.45f), new Vector3(length + 0.25f, 0.10f, 0.12f), timber, false);
+                        beam.transform.rotation = Quaternion.AngleAxis(Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg, Vector3.up);
+                    }
+                }
+            }
+        }
+
+        private static void CreateMountainBackdrops(Transform root)
+        {
+            CreateMountainRidge(root, "Lavender Shan foothill ridge", 298f, 0.0f, 0.72f, new Color(0.42f, 0.34f, 0.34f));
+            CreateMountainRidge(root, "Far blue Shan mountain ridge", 326f, 17f, 1.0f, new Color(0.31f, 0.34f, 0.38f));
+        }
+
+        private static void CreateMountainRidge(Transform root, string name, float depth, float heightOffset, float scale, Color color)
+        {
+            const int sections = 65;
+            Vector3[] vertices = new Vector3[sections * 2];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[(sections - 1) * 6];
+            System.Random random = new System.Random((int)depth * 41);
+            for (int i = 0; i < sections; i++)
+            {
+                float x = Mathf.Lerp(-WorldEdge, WorldEdge, i / (float)(sections - 1));
+                float broad = Mathf.PerlinNoise(i * 0.075f + depth, 0.68f);
+                float peak = 7f + broad * 21f + (float)random.NextDouble() * 7f;
+                vertices[i * 2] = new Vector3(x, -1f + heightOffset, depth);
+                vertices[i * 2 + 1] = new Vector3(x, -1f + heightOffset + peak * scale, depth);
+                uv[i * 2] = new Vector2(i / 8f, 0f); uv[i * 2 + 1] = new Vector2(i / 8f, 1f);
+                if (i < sections - 1)
+                {
+                    int t = i * 6, v = i * 2;
+                    triangles[t] = v; triangles[t + 1] = v + 1; triangles[t + 2] = v + 2;
+                    triangles[t + 3] = v + 1; triangles[t + 4] = v + 3; triangles[t + 5] = v + 2;
+                }
+            }
+            Mesh mesh = new Mesh { name = name };
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals();
+            GameObject ridge = new GameObject(name);
+            ridge.transform.SetParent(root, false);
+            ridge.AddComponent<MeshFilter>().sharedMesh = mesh;
+            ridge.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(color, 0f);
+        }
+
+        private static void CreateDistantTempleSkyline(Transform root)
+        {
+            // A wider arc of small brick spires reads as the thousands of temples
+            // visible across the real Bagan plain and stays beyond the road route.
+            Vector2[] skyline = {
+                new Vector2(-190f, 225f), new Vector2(-160f, 177f), new Vector2(-124f, 246f),
+                new Vector2(-91f, 154f), new Vector2(-57f, 219f), new Vector2(-22f, 166f),
+                new Vector2(17f, 246f), new Vector2(53f, 183f), new Vector2(86f, 228f),
+                new Vector2(123f, 159f), new Vector2(158f, 240f), new Vector2(190f, 193f)
+            };
+            for (int i = 0; i < skyline.Length; i++)
+            {
+                float size = 4.8f + (i % 4) * 0.8f;
+                float x = skyline[i].x, z = skyline[i].y;
+                CreatePagoda(root, "Distant Bagan temple skyline " + (i + 1),
+                    new Vector3(x, Height(x, z), z), size, new Color(0.55f, 0.34f, 0.27f), i == 6 || i == 10);
+            }
+        }
+
+        private static void CreateSunsetClouds(Transform root)
+        {
+            Color[] shades = { new Color(0.92f, 0.63f, 0.51f), new Color(0.72f, 0.56f, 0.58f), new Color(0.98f, 0.74f, 0.52f) };
+            Vector3[] clouds = {
+                new Vector3(-115f, 73f, 155f), new Vector3(-64f, 82f, 210f), new Vector3(-10f, 70f, 180f),
+                new Vector3(45f, 84f, 220f), new Vector3(109f, 72f, 173f), new Vector3(164f, 88f, 212f),
+                new Vector3(-193f, 68f, 242f), new Vector3(204f, 76f, 260f)
+            };
+            for (int i = 0; i < clouds.Length; i++)
+            {
+                GameObject cloud = new GameObject("Sunset cloud bank " + (i + 1));
+                cloud.transform.SetParent(root, false);
+                cloud.transform.position = clouds[i];
+                for (int puff = 0; puff < 4; puff++)
+                {
+                    Vector3 offset = new Vector3((puff - 1.5f) * 4.5f, (puff % 2) * 1.2f, (puff % 2) * 0.65f);
+                    Primitive(cloud.transform, "Rose gold cloud", PrimitiveType.Sphere,
+                        offset, new Vector3(6.8f, 1.8f + (puff % 2), 3.5f), shades[(i + puff) % shades.Length], false);
+                }
+            }
         }
 
         private static void CreateHouse(Transform parent, string name, Vector3 position, int variant, string shopId, string shopPrompt)
@@ -345,11 +641,25 @@ namespace Eldoria
                 float z = (float)(random.NextDouble() * 510.0 - 255.0);
                 if (x * x + z * z < 64f * 64f || Mathf.Abs(x) > 248f || Mathf.Abs(z) > 248f) continue;
                 if (Mathf.Abs(RiverCenterX(z) - x) < 19f) continue;
-                if (DistanceToRoad(new Vector2(x, z)) < 7f) continue;
+                if (DistanceToRoad(new Vector2(x, z)) < 7f || DistanceToPolyline(new Vector2(x, z), VistaRoadNodes) < 8f) continue;
                 GameObject tree = CreateTreeObject(root, i % 3 == 0);
                 tree.transform.position = new Vector3(x, Height(x, z), z);
                 float scale = (float)(0.72 + random.NextDouble() * 0.88);
                 tree.transform.localScale = new Vector3(scale, scale * (float)(0.9 + random.NextDouble() * 0.35), scale);
+                tree.transform.rotation = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
+            }
+
+            // Add greener groves between the village and the distant temple plain.
+            for (int i = 0; i < 92; i++)
+            {
+                float x = (float)(random.NextDouble() * 250.0 - 125.0);
+                float z = (float)(random.NextDouble() * 180.0 + 35.0);
+                Vector2 point = new Vector2(x, z);
+                if (Mathf.Abs(RiverCenterX(z) - x) < 28f || DistanceToRoad(point) < 9f || DistanceToPolyline(point, VistaRoadNodes) < 10f) continue;
+                GameObject tree = CreateTreeObject(root, i % 4 == 0);
+                tree.transform.position = new Vector3(x, Height(x, z), z);
+                float scale = (float)(0.85 + random.NextDouble() * 0.82);
+                tree.transform.localScale = new Vector3(scale, scale * (float)(0.92 + random.NextDouble() * 0.25), scale);
                 tree.transform.rotation = Quaternion.Euler(0f, (float)random.NextDouble() * 360f, 0f);
             }
         }
@@ -696,12 +1006,18 @@ namespace Eldoria
             Color[] fabric = {
                 new Color(0.63f, 0.15f, 0.12f), new Color(0.82f, 0.31f, 0.10f),
                 new Color(0.48f, 0.18f, 0.16f), new Color(0.85f, 0.52f, 0.18f),
-                new Color(0.70f, 0.20f, 0.13f), new Color(0.48f, 0.25f, 0.17f)
+                new Color(0.70f, 0.20f, 0.13f), new Color(0.48f, 0.25f, 0.17f),
+                new Color(0.76f, 0.23f, 0.12f), new Color(0.52f, 0.19f, 0.17f),
+                new Color(0.88f, 0.40f, 0.12f), new Color(0.58f, 0.20f, 0.15f),
+                new Color(0.72f, 0.31f, 0.13f), new Color(0.50f, 0.25f, 0.18f)
             };
             Vector3[] places = {
                 new Vector3(-105f, 0f, 158f), new Vector3(-54f, 0f, 124f),
                 new Vector3(8f, 0f, 175f), new Vector3(73f, 0f, 132f),
-                new Vector3(125f, 0f, 181f), new Vector3(158f, 0f, 79f)
+                new Vector3(125f, 0f, 181f), new Vector3(158f, 0f, 79f),
+                new Vector3(18f, 0f, 78f), new Vector3(-142f, 0f, 93f),
+                new Vector3(-84f, 0f, 207f), new Vector3(43f, 0f, 229f),
+                new Vector3(102f, 0f, 91f), new Vector3(190f, 0f, 151f)
             };
             for (int i = 0; i < places.Length; i++)
             {
@@ -709,12 +1025,16 @@ namespace Eldoria
                 ground.y = GroundHeight(ground.x, ground.z);
                 GameObject balloon = new GameObject("Bagan hot-air balloon " + (i + 1));
                 balloon.transform.SetParent(parent, false);
-                balloon.transform.position = ground + Vector3.up * (29f + (i % 3) * 5.5f);
+                balloon.transform.position = ground + Vector3.up * (25f + (i % 4) * 5.2f);
+                float size = i == 6 ? 1.62f : (i > 8 ? 0.72f : 0.92f);
+                balloon.transform.localScale = Vector3.one * size;
                 Primitive(balloon.transform, "Handwoven balloon envelope", PrimitiveType.Sphere,
                     new Vector3(0f, 2.85f, 0f), new Vector3(2.65f, 3.45f, 2.45f), fabric[i], false);
                 Primitive(balloon.transform, "Golden fabric panel", PrimitiveType.Sphere,
                     new Vector3(-0.22f, 2.88f, 0.16f), new Vector3(1.65f, 3.28f, 2.34f),
                     Color.Lerp(fabric[i], new Color(0.98f, 0.68f, 0.23f), 0.35f), false);
+                Primitive(balloon.transform, "Painted golden festival medallion", PrimitiveType.Sphere,
+                    new Vector3(0f, 3.15f, 2.18f), new Vector3(0.62f, 0.76f, 0.09f), new Color(0.99f, 0.73f, 0.25f), false);
                 Primitive(balloon.transform, "Envelope throat", PrimitiveType.Cylinder,
                     new Vector3(0f, 0.20f, 0f), new Vector3(0.42f, 0.28f, 0.42f), fabric[i], false);
                 Primitive(balloon.transform, "Woven gondola", PrimitiveType.Cube,
@@ -727,7 +1047,7 @@ namespace Eldoria
                         new Color(0.30f, 0.20f, 0.12f), false);
                 }
                 BaganBalloonDrift drift = balloon.AddComponent<BaganBalloonDrift>();
-                drift.Initialize(balloon.transform.position, 0.45f + i * 0.045f, i * 1.37f);
+                drift.Initialize(balloon.transform.position, 0.35f + i * 0.035f, i * 1.37f);
             }
         }
 
@@ -922,6 +1242,14 @@ namespace Eldoria
             return best;
         }
 
+        private static float DistanceToPolyline(Vector2 point, Vector2[] nodes)
+        {
+            float best = float.MaxValue;
+            for (int i = 0; i < nodes.Length - 1; i++)
+                best = Mathf.Min(best, DistanceToSegment(point, nodes[i], nodes[i + 1]));
+            return best;
+        }
+
         private static float DistanceToSegment(Vector2 point, Vector2 a, Vector2 b)
         {
             Vector2 delta = b - a;
@@ -945,9 +1273,12 @@ namespace Eldoria
             sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
             skyMaterial = new Material(Shader.Find("Skybox/Procedural"));
             RenderSettings.skybox = skyMaterial;
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.57f,0.48f,0.34f);
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.00072f;
+            RenderSettings.sun = sun;
+            if (skyMaterial.HasProperty("_SunDisk")) skyMaterial.SetFloat("_SunDisk", 2f);
+            if (skyMaterial.HasProperty("_SunSize")) skyMaterial.SetFloat("_SunSize", 0.075f);
+            if (skyMaterial.HasProperty("_AtmosphereThickness")) skyMaterial.SetFloat("_AtmosphereThickness", 1.15f);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.0010f;
             AudioSource ambience=gameObject.AddComponent<AudioSource>();
             ambience.clip=ProceduralAmbientAudio.CreateWind(); ambience.loop=true; ambience.volume=0.045f; ambience.spatialBlend=0f; ambience.Play();
             if (game != null && game.Save != null) ApplyTimeOfDay();
@@ -974,19 +1305,41 @@ namespace Eldoria
 
         private static float FixedTimeForMode(GameSettings.LightingMode mode)
         {
-            return mode == GameSettings.LightingMode.Night ? 0.75f : 0.25f;
+            if (mode == GameSettings.LightingMode.Night) return 0.75f;
+            if (mode == GameSettings.LightingMode.Sunset) return 0.44f;
+            return 0.25f;
         }
 
         private void UpdateLighting(float time)
         {
             float sunAngle = time * 360f - 90f;
-            sun.transform.rotation = Quaternion.Euler(sunAngle, 35f, 0f);
+            // Put the setting sun over the forward-left horizon from the default
+            // spawn view, like the warm Bagan reference panorama.
+            sun.transform.rotation = Quaternion.Euler(sunAngle, 145f, 0f);
             float daylight = Mathf.Clamp01((Mathf.Sin(time * Mathf.PI * 2f) + 0.13f) * 1.25f);
-            sun.intensity = Mathf.Lerp(0.13f, 1.18f, daylight);
-            sun.color = Color.Lerp(new Color(0.30f,0.39f,0.66f), new Color(1f,0.84f,0.61f), daylight);
-            RenderSettings.ambientLight = Color.Lerp(new Color(0.095f,0.13f,0.24f), new Color(0.57f,0.49f,0.37f), daylight);
-            RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.72f,0.61f,0.43f), daylight);
-            if (skyMaterial != null && skyMaterial.HasProperty("_SkyTint")) skyMaterial.SetColor("_SkyTint", Color.Lerp(new Color(0.35f,0.42f,0.70f), new Color(0.67f,0.77f,0.88f), daylight));
+            float sunset = Mathf.Max(
+                Mathf.Exp(-Mathf.Pow((time - 0.44f) / 0.075f, 2f)),
+                Mathf.Exp(-Mathf.Pow((time - 0.56f) / 0.075f, 2f)));
+            Color nightSky = new Color(0.10f, 0.15f, 0.27f);
+            Color daySky = new Color(0.53f, 0.69f, 0.87f);
+            Color sunsetSky = new Color(0.94f, 0.47f, 0.31f);
+            Color skyTint = Color.Lerp(nightSky, daySky, daylight);
+            skyTint = Color.Lerp(skyTint, sunsetSky, sunset * 0.88f);
+            sun.intensity = Mathf.Lerp(0.10f, 1.25f, daylight) * Mathf.Lerp(1f, 0.78f, sunset);
+            sun.color = Color.Lerp(new Color(0.30f,0.39f,0.66f), new Color(1f,0.89f,0.73f), daylight);
+            sun.color = Color.Lerp(sun.color, new Color(1f, 0.57f, 0.31f), sunset * 0.90f);
+            Color ambient = Color.Lerp(new Color(0.095f,0.13f,0.24f), new Color(0.61f,0.58f,0.49f), daylight);
+            ambient = Color.Lerp(ambient, new Color(0.70f, 0.42f, 0.30f), sunset * 0.75f);
+            RenderSettings.ambientLight = ambient;
+            RenderSettings.ambientSkyColor = skyTint;
+            RenderSettings.ambientEquatorColor = Color.Lerp(ambient, sunsetSky, sunset * 0.34f);
+            RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.13f, 0.11f, 0.10f), new Color(0.38f, 0.28f, 0.20f), daylight);
+            RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.73f,0.65f,0.52f), daylight);
+            RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(0.88f, 0.51f, 0.39f), sunset * 0.90f);
+            if (skyMaterial != null && skyMaterial.HasProperty("_SkyTint")) skyMaterial.SetColor("_SkyTint", skyTint);
+            if (skyMaterial != null && skyMaterial.HasProperty("_GroundColor"))
+                skyMaterial.SetColor("_GroundColor", Color.Lerp(new Color(0.19f, 0.17f, 0.19f), new Color(0.62f, 0.47f, 0.35f), daylight));
+            if (skyMaterial != null && skyMaterial.HasProperty("_Exposure")) skyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.72f, 1.12f, daylight));
         }
     }
 

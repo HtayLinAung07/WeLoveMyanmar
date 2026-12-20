@@ -106,7 +106,7 @@ namespace Eldoria
             GameSettings.TimeOfDay = mode;
             GameWorldRuntime runtime = worldRoot != null ? worldRoot.GetComponent<GameWorldRuntime>() : null;
             if (runtime != null) runtime.ApplyTimeOfDay();
-            PlayerPrefs.Save();
+            GameSettings.Save();
         }
 
         public void RegisterAccount(string newUsername, string email, string password, Action<bool, AccountRecord, string> completed)
@@ -210,6 +210,8 @@ namespace Eldoria
                 start.y = GameWorldGenerator.GroundHeight(start.x, start.z);
             GameObject playerObject = new GameObject(Save.characterName);
             playerObject.transform.position = start;
+            // Frame the Bagan pagoda and sunset road in the opening third-person view.
+            playerObject.transform.rotation = Quaternion.Euler(0f, -28f, 0f);
             playerObject.transform.SetParent(worldRoot.transform, true);
             CharacterController controller = playerObject.AddComponent<CharacterController>();
             controller.height = 1.9f; controller.radius = 0.34f; controller.center = new Vector3(0f, 0.95f, 0f);
@@ -966,7 +968,7 @@ namespace Eldoria
 
         private void OnApplicationPause(bool paused) { if (paused) SaveProgress(); }
         private void OnApplicationFocus(bool hasFocus) { if (!hasFocus) SaveProgress(); }
-        private void OnApplicationQuit() { SaveProgress(); Time.timeScale = 1f; PlayerPrefs.Save(); }
+        private void OnApplicationQuit() { SaveProgress(); Time.timeScale = 1f; GameSettings.Save(); }
     }
 
     /// <summary>Intentionally empty input hook used to keep scene object setup explicit.</summary>

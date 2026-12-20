@@ -781,14 +781,16 @@ namespace Eldoria
             string dayLabel = mode == GameSettings.LightingMode.Day ? "✓ Day" : "Day";
             string nightLabel = mode == GameSettings.LightingMode.Night ? "✓ Night" : "Night";
             string cycleLabel = mode == GameSettings.LightingMode.Cycle ? "✓ Cycle" : "Cycle";
-            if (DrawButton(dayLabel, new Rect(423, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Day);
-            if (DrawButton(nightLabel, new Rect(566, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Night);
-            if (DrawButton(cycleLabel, new Rect(709, 364, 132, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Cycle);
+            string sunsetLabel = mode == GameSettings.LightingMode.Sunset ? "✓ Sunset" : "Sunset";
+            if (DrawButton(dayLabel, new Rect(423, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Day);
+            if (DrawButton(nightLabel, new Rect(536, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Night);
+            if (DrawButton(cycleLabel, new Rect(649, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Cycle);
+            if (DrawButton(sunsetLabel, new Rect(762, 364, 105, 42))) game.SetTimeOfDay(GameSettings.LightingMode.Sunset);
             if (DrawButton(Screen.fullScreen ? "Windowed mode" : "Fullscreen", new Rect(423, 424, 210, 42))) Screen.fullScreen = !Screen.fullScreen;
             DrawLabel("Your lighting choice is saved on this device.", new Rect(413, 474, 454, 32), 13, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
             if (DrawButton(game.IsInWorld ? "Back" : "Return to title", new Rect(500, 530, 280, 46)))
             {
-                PlayerPrefs.Save();
+                GameSettings.Save();
                 if (game.IsInWorld) SetPage(Page.Pause); else SetPage(Page.Home);
             }
         }

@@ -1,6 +1,6 @@
 # Eldoria: Bagan
 
-A small, single-player 3D RPG prototype built with Unity 6 and C#. Its procedural environment is now a Bagan-inspired dry plain in Myanmar: Nyaung U timber houses, the Ayeyarwady river, laterite roads, scattered palms and tamarind trees, dry scrub, brick ruins, and Bagan-style temples and stupas. These are low-poly interpretations created in code rather than scans of specific monuments.
+A small, single-player 3D RPG prototype built with Unity 6 and C#. Its procedural environment is now a Bagan-inspired sunset plain in Myanmar: a winding laterite village road, open walk-in brick pagoda, distant temple skyline and layered mountain ridge, a dozen drifting festival balloons, raised teak stilt house, market stalls, rice plots, tamarind shade, sugar palms, and the Ayeyarwady river. These are low-poly interpretations created in code rather than scans of specific monuments.
 
 ## Run it
 
@@ -41,8 +41,8 @@ A small, single-player 3D RPG prototype built with Unity 6 and C#. Its procedura
 
 - Local registration and login with username/email validation and salted PBKDF2-HMAC-SHA256 password hashes. Passwords are not saved in plaintext. When `Assets/Resources/FirebaseAuthConfig.json` is configured, Firebase handles email/password sign-in, email verification, and password reset.
 - Per-profile character and progress saves, including a persistent guest profile stored on the current device, inventory, level/XP, health, stamina, cash and coin balances, transaction history, completed missions, owned/rented vehicle records, world position, and day/night time.
-- A 680 m procedural Bagan plain beside a broad river, with Myanmar timber houses, a village well, laterite road, sugar palms, tamarind shade trees, dry scrub, weathered brick, major temple landmarks, small stupas, pickups, a guide, and hostile plain raiders.
-- A walk-in Bagan Buddha sanctuary with an open brick arch, warm-lit interior, vaulted details, golden seated Buddha, prayer mat, and a short bowing prayer interaction. Drifting hot-air balloons add the festival skyline shown in the reference images.
+- A 680 m procedural Bagan plain beside a broad river, with golden-hour sunset lighting, a winding laterite village lane, a pagoda visible from the starting area, a raised timber stilt house, market stalls, rice plots, roadside fencing, layered mountains, distant temple silhouettes, and a larger drifting hot-air balloon group.
+- A walk-in Bagan Buddha sanctuary with an open brick arch, warm-lit interior, vaulted details, golden seated Buddha, prayer mat, and a short bowing prayer interaction. Settings offer Day, Night, Cycle, and Sunset.
 - Third-person movement, running, jumping, mouse camera, the imported Mixamo Ch31 human character, a Humanoid Avatar and Animator Controller, selectable skin/clothing tints, greeting and melee gestures, basic combat, NPC quest dialogue, item collection, shops, parcel delivery, doors and furnished interiors, minimap, clickable waypoint map, GPS route guidance, pause/settings screens, day/night lighting, and procedural wind ambience.
 - A detailed shuttle that follows the Bagan laterite main road between its three Route A stops, with arrival estimates, automatic doors, driver and passengers, procedural engine/brake/door sounds, one-time 5 coin tickets, destination selection and free changes, onboard HUD/map routing, safe-stop exits, and resumable paid journeys. The vehicle garage with bicycle/motorcycle/car purchase and rental remains available.
 - Automatic saves every 15 seconds and on focus loss, pause, application exit, and logout. Save writes use a temporary file and a recoverable backup.
