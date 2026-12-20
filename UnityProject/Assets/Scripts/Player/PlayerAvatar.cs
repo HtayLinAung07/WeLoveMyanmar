@@ -121,6 +121,16 @@ namespace Eldoria
             visualRoot = torso = head = leftEye = rightEye = leftBrow = rightBrow = mouth = null;
         }
 
+        public void ConfigureHumanoidFace(Transform eyeLeft, Transform eyeRight, Transform browLeft, Transform browRight)
+        {
+            leftEye = eyeLeft;
+            rightEye = eyeRight;
+            leftBrow = browLeft;
+            rightBrow = browRight;
+            leftEyeScale = leftEye != null ? leftEye.localScale : Vector3.one;
+            rightEyeScale = rightEye != null ? rightEye.localScale : Vector3.one;
+        }
+
         public void SetVisible(bool visible)
         {
             Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
@@ -377,7 +387,20 @@ namespace Eldoria
                 ApplyHumanoidAppearance(humanoid, skinIndex, hairIndex, outfitIndex);
                 ProceduralAvatar humanAvatar = parent.gameObject.GetComponent<ProceduralAvatar>();
                 if (humanAvatar == null) humanAvatar = parent.gameObject.AddComponent<ProceduralAvatar>();
-                humanAvatar.ConfigureHumanoid(humanoid.GetComponent<Animator>());
+                Animator animator = humanoid.GetComponent<Animator>();
+                humanAvatar.ConfigureHumanoid(animator);
+                if (animator != null)
+                {
+                    Transform headBone = animator.GetBoneTransform(HumanBodyBones.Head);
+                    if (headBone != null)
+                    {
+                        Transform humanoidLeftEye, humanoidRightEye, humanoidLeftBrow, humanoidRightBrow;
+                        BuildHumanoidFace(headBone, out humanoidLeftEye, out humanoidRightEye,
+                            out humanoidLeftBrow, out humanoidRightBrow);
+                        humanAvatar.ConfigureHumanoidFace(humanoidLeftEye, humanoidRightEye,
+                            humanoidLeftBrow, humanoidRightBrow);
+                    }
+                }
                 return humanAvatar;
             }
 
@@ -525,6 +548,41 @@ namespace Eldoria
         {
             Transform brow = Pivot(head, name, position);
             Part("Brow", PrimitiveType.Capsule, brow, Vector3.zero, new Vector3(0.12f, 0.025f, 0.032f), new Color(0.16f, 0.10f, 0.065f));
+            return brow;
+        }
+
+        private static void BuildHumanoidFace(Transform head, out Transform leftEye, out Transform rightEye,
+            out Transform leftBrow, out Transform rightBrow)
+        {
+            // Ch31's FBX has a skin mesh and eyelashes but no clearly shaded iris or
+            // pupil material. Add small, face-aligned details to the head bone so the
+            // player and humanoid NPCs read as people at normal game camera distance.
+            leftEye = MakeHumanoidEye(head, "Left Eye Details", new Vector3(-0.035f, 0.105f, 0.073f));
+            rightEye = MakeHumanoidEye(head, "Right Eye Details", new Vector3(0.035f, 0.105f, 0.073f));
+            leftBrow = MakeHumanoidBrow(head, "Left Eyebrow", new Vector3(-0.035f, 0.137f, 0.066f), -5f);
+            rightBrow = MakeHumanoidBrow(head, "Right Eyebrow", new Vector3(0.035f, 0.137f, 0.066f), 5f);
+        }
+
+        private static Transform MakeHumanoidEye(Transform head, string name, Vector3 position)
+        {
+            Transform eye = Pivot(head, name, position);
+            Part("Eye white", PrimitiveType.Sphere, eye, Vector3.zero,
+                new Vector3(0.038f, 0.022f, 0.014f), new Color(0.93f, 0.87f, 0.76f));
+            Part("Brown iris", PrimitiveType.Sphere, eye, new Vector3(0f, -0.001f, 0.009f),
+                new Vector3(0.017f, 0.018f, 0.009f), new Color(0.24f, 0.13f, 0.065f));
+            Part("Pupil", PrimitiveType.Sphere, eye, new Vector3(0f, -0.001f, 0.015f),
+                new Vector3(0.008f, 0.011f, 0.005f), new Color(0.025f, 0.018f, 0.014f));
+            Part("Eye highlight", PrimitiveType.Sphere, eye, new Vector3(-0.004f, 0.004f, 0.019f),
+                new Vector3(0.0035f, 0.0035f, 0.0025f), new Color(1f, 0.97f, 0.89f));
+            return eye;
+        }
+
+        private static Transform MakeHumanoidBrow(Transform head, string name, Vector3 position, float angle)
+        {
+            Transform brow = Pivot(head, name, position);
+            brow.localRotation = Quaternion.Euler(0f, 0f, angle);
+            Part("Brow", PrimitiveType.Sphere, brow, Vector3.zero,
+                new Vector3(0.041f, 0.007f, 0.008f), new Color(0.16f, 0.09f, 0.055f));
             return brow;
         }
 
