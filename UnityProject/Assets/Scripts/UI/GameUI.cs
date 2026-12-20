@@ -70,8 +70,16 @@ namespace Eldoria
             bool transitTimetable = page == Page.Transit;
             Time.timeScale = game != null && game.IsInWorld && page != Page.World && !transitTimetable ? 0f : 1f;
             bool worldView = page == Page.World;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Some embedded/mobile browsers reject pointer lock and throw a browser
+            // exception that stops the whole Unity player. Keep the pointer free on
+            // WebGL; the game's mouse/touch look input still works without locking it.
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+#else
             Cursor.lockState = worldView ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !worldView;
+#endif
             if (page == Page.Login || page == Page.Register || page == Page.ForgotPassword) { formError = string.Empty; formNotice = string.Empty; }
         }
 

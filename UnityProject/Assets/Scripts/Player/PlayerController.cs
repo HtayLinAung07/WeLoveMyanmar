@@ -38,8 +38,15 @@ namespace Eldoria
             }
             yaw = transform.eulerAngles.y;
             avatar = PlayerAvatarFactory.Build(transform, save.skinTone, save.hairStyle, save.outfit, false);
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // Keep browser builds playable in embedded and touch browsers that reject
+            // Unity's automatic pointer-lock request when the world is created.
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+#else
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+#endif
         }
 
         private void Update()
