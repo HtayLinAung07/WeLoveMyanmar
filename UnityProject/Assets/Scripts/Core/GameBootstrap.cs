@@ -829,7 +829,7 @@ namespace Eldoria
         {
             if (!CanControl || Player == null || shrine == null) return;
             Player.BeginPrayer(shrine.transform.forward);
-            ShowNotice("You kneel for a quiet prayer before the Buddha. Press E or V to rise.", 5.5f);
+            ShowNotice("You bow for a quiet prayer before the Buddha. Press E or V to rise.", 5.5f);
             SaveProgress();
         }
 
