@@ -265,21 +265,20 @@ namespace Eldoria
             road.AddComponent<MeshRenderer>().sharedMaterial = CreateRoadMaterial();
             road.AddComponent<MeshCollider>().sharedMesh = mesh;
 
-            // A broad village lane winds toward the temple. The shuttle still follows
-            // MainRoadNodes only, so it never leaves the established bus route.
+            // The village road is a modest-width walking and local traffic lane. Keep
+            // it visually separate from the private house yard beside the road.
             Vector3[] villageLane = new Vector3[VistaRoadNodes.Length];
             for (int i = 0; i < villageLane.Length; i++)
                 villageLane[i] = new Vector3(VistaRoadNodes[i].x, Height(VistaRoadNodes[i].x, VistaRoadNodes[i].y), VistaRoadNodes[i].y);
             GameObject laneShoulder = new GameObject("Sunset village lane • sandy shoulders");
             laneShoulder.transform.SetParent(root, false);
-            laneShoulder.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 10.5f, 0.015f);
+            laneShoulder.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 6.4f, 0.015f);
             laneShoulder.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.56f, 0.42f, 0.26f), 0.02f);
             GameObject lane = new GameObject("Sunset village lane • winding laterite track");
             lane.transform.SetParent(root, false);
-            lane.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 7.4f, 0.055f);
+            lane.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 4.2f, 0.055f);
             lane.AddComponent<MeshRenderer>().sharedMaterial = CreateRoadMaterial();
             lane.AddComponent<MeshCollider>().sharedMesh = lane.GetComponent<MeshFilter>().sharedMesh;
-            CreateRoadsideFences(root, villageLane);
         }
 
         private static Mesh MakeRibbon(Vector3[] points, float width, float yLift)
@@ -344,7 +343,9 @@ namespace Eldoria
 
             // The right side of the scene has a Myanmar teak house lifted above the
             // fields, with a stair, veranda, baskets, and a steep thatch roof.
-            CreateStiltHouse(root, new Vector3(29f, Height(29f, 17f), 17f));
+            Vector3 stiltHousePosition = new Vector3(29f, Height(29f, 17f), 17f);
+            CreateStiltHouse(root, stiltHousePosition);
+            CreateStiltHouseCourtyard(root, stiltHousePosition);
             CreateMarketStall(root, new Vector3(20f, Height(20f, 4f), 4f), "Roadside fruit stall", new Color(0.70f, 0.30f, 0.13f));
             CreateMarketStall(root, new Vector3(51f, Height(51f, 34f), 34f), "Village tea stall", new Color(0.66f, 0.40f, 0.20f));
             CreateRiceFields(root);
@@ -408,6 +409,105 @@ namespace Eldoria
                 new Vector3(-2.2f, 3.55f, 2.3f), new Vector3(0.52f, 0.48f, 0.52f), new Color(0.62f, 0.43f, 0.22f), false);
         }
 
+        private static void CreateStiltHouseCourtyard(Transform root, Vector3 housePosition)
+        {
+            const float halfWidth = 7.5f;
+            const float halfDepth = 8.5f;
+            float centerX = housePosition.x;
+            float centerZ = housePosition.z + 4f;
+            float baseHeight = Height(centerX, centerZ);
+            GameObject yard = new GameObject("Raised teak house • private earth courtyard");
+            yard.transform.SetParent(root, false);
+            yard.transform.position = new Vector3(centerX, baseHeight, centerZ);
+
+            const int subdivisions = 6;
+            Vector3[] vertices = new Vector3[(subdivisions + 1) * (subdivisions + 1)];
+            Vector2[] uv = new Vector2[vertices.Length];
+            int[] triangles = new int[subdivisions * subdivisions * 6];
+            int triangle = 0;
+            for (int z = 0; z <= subdivisions; z++)
+            for (int x = 0; x <= subdivisions; x++)
+            {
+                float localX = Mathf.Lerp(-halfWidth, halfWidth, x / (float)subdivisions);
+                float localZ = Mathf.Lerp(-halfDepth, halfDepth, z / (float)subdivisions);
+                int index = z * (subdivisions + 1) + x;
+                vertices[index] = new Vector3(localX,
+                    Height(centerX + localX, centerZ + localZ) - baseHeight + 0.035f, localZ);
+                uv[index] = new Vector2(x / (float)subdivisions * 3f, z / (float)subdivisions * 3f);
+                if (x >= subdivisions || z >= subdivisions) continue;
+                int nextRow = index + subdivisions + 1;
+                triangles[triangle++] = index;
+                triangles[triangle++] = nextRow;
+                triangles[triangle++] = index + 1;
+                triangles[triangle++] = index + 1;
+                triangles[triangle++] = nextRow;
+                triangles[triangle++] = nextRow + 1;
+            }
+
+            Mesh yardMesh = new Mesh { name = "Separate packed-earth house yard" };
+            yardMesh.vertices = vertices;
+            yardMesh.uv = uv;
+            yardMesh.triangles = triangles;
+            yardMesh.RecalculateNormals();
+            yard.AddComponent<MeshFilter>().sharedMesh = yardMesh;
+            Material yardMaterial = RuntimeMaterial.Create(new Color(0.52f, 0.42f, 0.28f), 0.04f);
+            yard.AddComponent<MeshRenderer>().sharedMaterial = yardMaterial;
+
+            Color timber = new Color(0.30f, 0.20f, 0.12f);
+            float west = centerX - halfWidth;
+            float east = centerX + halfWidth;
+            float south = centerZ - halfDepth;
+            float north = centerZ + halfDepth;
+            float gateStart = centerZ - 2.5f;
+            float gateEnd = centerZ + 2.5f;
+            CreateCourtyardFenceRun(root, new Vector3(west, 0f, south), new Vector3(west, 0f, gateStart), timber);
+            CreateCourtyardFenceRun(root, new Vector3(west, 0f, gateEnd), new Vector3(west, 0f, north), timber);
+            CreateCourtyardFenceRun(root, new Vector3(east, 0f, south), new Vector3(east, 0f, north), timber);
+            CreateCourtyardFenceRun(root, new Vector3(west, 0f, south), new Vector3(east, 0f, south), timber);
+            CreateCourtyardFenceRun(root, new Vector3(west, 0f, north), new Vector3(east, 0f, north), timber);
+
+            Vector3[] yardApproach = {
+                new Vector3(18f, Height(18f, 13f), 13f),
+                new Vector3(west, Height(west, centerZ), centerZ),
+                new Vector3(west + 4f, Height(west + 4f, centerZ), centerZ)
+            };
+            GameObject path = new GameObject("Short footpath • village road to house gate");
+            path.transform.SetParent(root, false);
+            path.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(yardApproach, 2.3f, 0.055f);
+            path.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.62f, 0.48f, 0.30f), 0.05f);
+        }
+
+        private static void CreateCourtyardFenceRun(Transform root, Vector3 start, Vector3 end, Color timber)
+        {
+            Vector2 startPoint = new Vector2(start.x, start.z);
+            Vector2 endPoint = new Vector2(end.x, end.z);
+            float length = Vector2.Distance(startPoint, endPoint);
+            int count = Mathf.Max(1, Mathf.CeilToInt(length / 2.2f));
+            Vector3[] posts = new Vector3[count + 1];
+            for (int i = 0; i <= count; i++)
+            {
+                float t = i / (float)count;
+                Vector3 point = Vector3.Lerp(start, end, t);
+                point.y = Height(point.x, point.z);
+                posts[i] = point;
+                Primitive(root, "Courtyard fence post", PrimitiveType.Cylinder,
+                    point + Vector3.up * 0.56f, new Vector3(0.10f, 0.56f, 0.10f), timber, true);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 direction = posts[i + 1] - posts[i];
+                Vector3 center = (posts[i] + posts[i + 1]) * 0.5f;
+                for (int rail = 0; rail < 2; rail++)
+                {
+                    GameObject beam = Primitive(root, "Low courtyard fence rail", PrimitiveType.Cube,
+                        center + Vector3.up * (0.38f + rail * 0.40f),
+                        new Vector3(direction.magnitude + 0.08f, 0.10f, 0.10f), timber, true);
+                    beam.transform.rotation = Quaternion.AngleAxis(Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg, Vector3.up);
+                }
+            }
+        }
+
         private static void CreateMarketStall(Transform root, Vector3 position, string name, Color awning)
         {
             GameObject stall = new GameObject(name);
@@ -448,56 +548,6 @@ namespace Eldoria
                         new Vector3(0.55f, 0.22f, 14.5f), green, false);
                 }
             }
-        }
-
-        private static void CreateRoadsideFences(Transform root, Vector3[] road)
-        {
-            Color timber = new Color(0.30f, 0.20f, 0.12f);
-            for (int segment = 1; segment < road.Length; segment++)
-            {
-                Vector3 a = road[segment - 1];
-                Vector3 b = road[segment];
-                Vector3 direction = b - a;
-                float length = direction.magnitude;
-                Vector3 side = Vector3.Cross(Vector3.up, direction.normalized);
-                int count = Mathf.Max(1, Mathf.CeilToInt(length / 7f));
-                for (int fenceSide = -1; fenceSide <= 1; fenceSide += 2)
-                {
-                    Vector3 offset = side * (5.7f * fenceSide);
-                    for (int post = 0; post <= count; post++)
-                    {
-                        Vector3 point = Vector3.Lerp(a, b, post / (float)count) + offset;
-                        point.y = Height(point.x, point.z);
-                        // Physical posts stop the player walking through the yard edge.
-                        // Leave a clear gap for the pagoda entrance path.
-                        if (Vector2.Distance(new Vector2(point.x, point.z), new Vector2(-15f, 19.6f)) > 3.3f)
-                            Primitive(root, "Low teak roadside fence post", PrimitiveType.Cylinder,
-                                point + Vector3.up * 0.55f, new Vector3(0.09f, 0.55f, 0.09f), timber, true);
-                    }
-                    Vector3 center = (a + b) * 0.5f + offset;
-                    center.y = Height(center.x, center.z);
-                    for (int rail = 0; rail < 2; rail++)
-                    {
-                        Vector3 railStart = center - direction * 0.5f;
-                        Vector3 railEnd = center + direction * 0.5f;
-                        if (DistanceToSegmentXZ(new Vector2(-15f, 19.6f), railStart, railEnd) < 3.3f)
-                            continue;
-                        GameObject beam = Primitive(root, "Woven teak roadside fence rail", PrimitiveType.Cube,
-                            center + Vector3.up * (0.48f + rail * 0.45f), new Vector3(length + 0.25f, 0.10f, 0.12f), timber, true);
-                        beam.transform.rotation = Quaternion.AngleAxis(Mathf.Atan2(direction.z, direction.x) * Mathf.Rad2Deg, Vector3.up);
-                    }
-                }
-            }
-        }
-
-        private static float DistanceToSegmentXZ(Vector2 point, Vector3 a, Vector3 b)
-        {
-            Vector2 start = new Vector2(a.x, a.z);
-            Vector2 segment = new Vector2(b.x - a.x, b.z - a.z);
-            float t = segment.sqrMagnitude > 0.0001f
-                ? Mathf.Clamp01(Vector2.Dot(point - start, segment) / segment.sqrMagnitude)
-                : 0f;
-            return Vector2.Distance(point, start + segment * t);
         }
 
         private static void CreateMountainBackdrops(Transform root)

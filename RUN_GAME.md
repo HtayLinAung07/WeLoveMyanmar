@@ -19,7 +19,7 @@ Walk from the starting village toward the **Walk-in Buddha hall** marker on the 
 
 ## The Bagan sunset environment
 
-The world now opens in a warm sunset setting with a low sun, drifting festival balloons, a distant mountain ridge and temple skyline, and a winding laterite village road. The close pagoda has an open entrance and a Buddha sanctuary inside. A raised teak house, small market stalls, rice plots, fence lines, tamarind shade, and sugar palms frame the road. In **Pause → Settings**, choose **Day**, **Night**, **Cycle**, or **Sunset**.
+The world now opens in a warm sunset setting with a low sun, drifting festival balloons, a distant mountain ridge and temple skyline, and a winding laterite village road. The close pagoda has an open entrance and a Buddha sanctuary inside. The raised teak house sits inside a separate packed-earth courtyard with its own fence and a short path to the village road, so the yard stays off the street. Small market stalls, rice plots, tamarind shade, and sugar palms frame the road. In **Pause → Settings**, choose **Day**, **Night**, **Cycle**, or **Sunset**.
 
 ## Play in a phone or tablet browser
 
