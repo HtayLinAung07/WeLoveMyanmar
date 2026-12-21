@@ -5,6 +5,13 @@ namespace Eldoria
 {
     public static class GameWorldGenerator
     {
+        private static Texture2D dryFieldTexture;
+        private static Texture2D lateriteTexture;
+        private static Texture2D templeBrickTexture;
+        private static Texture2D thatchTexture;
+        private static Texture2D teakTexture;
+        private static Texture2D tamarindTexture;
+        private static Texture2D sugarPalmTexture;
         private static readonly Vector2[] MainRoadNodes = {
             new Vector2(4f,-18f), new Vector2(-7f,-60f), new Vector2(9f,-100f),
             new Vector2(34f,-140f), new Vector2(53f,-187f), new Vector2(84f,-232f),
@@ -122,6 +129,7 @@ namespace Eldoria
 
         public static GameObject Create(GameBootstrap game)
         {
+            LoadReferenceTextures();
             GameObject root = new GameObject("Eldoria • Bagan temple plain");
             root.AddComponent<GameWorldRuntime>().Initialize(game);
             CreateTerrain(root.transform);
@@ -130,17 +138,27 @@ namespace Eldoria
             CreateVillage(root.transform, game);
             ScatterTrees(root.transform);
             CreateReferenceVista(root.transform);
-            CreateMountainBackdrops(root.transform);
             ScatterGround(root.transform);
             ScatterPickups(root.transform);
             CreateEnemies(root.transform, game);
             CreateLandmarks(root.transform);
-            CreateDistantTempleSkyline(root.transform);
-            CreateSunsetClouds(root.transform);
-            CreateHotAirBalloons(root.transform);
+            // The photographic Bagan panorama already contains the distant hills,
+            // temple plain, sunrise, clouds and balloons. Avoid the old duplicate
+            // low-poly silhouettes that made the horizon look like a cartoon.
             CreateTransport(root.transform);
             CreatePedestrians(root.transform);
             return root;
+        }
+
+        private static void LoadReferenceTextures()
+        {
+            dryFieldTexture = Resources.Load<Texture2D>("Environment/BaganDryField");
+            lateriteTexture = Resources.Load<Texture2D>("Environment/BaganLateriteGround");
+            templeBrickTexture = Resources.Load<Texture2D>("Environment/BaganTempleBrick");
+            thatchTexture = Resources.Load<Texture2D>("Environment/BaganPalmThatch");
+            teakTexture = Resources.Load<Texture2D>("Environment/BaganTeakBoards");
+            tamarindTexture = Resources.Load<Texture2D>("Environment/BaganTamarindTree");
+            sugarPalmTexture = Resources.Load<Texture2D>("Environment/BaganSugarPalm");
         }
 
         private static void CreateTerrain(Transform root)
@@ -177,9 +195,9 @@ namespace Eldoria
             MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();
             Material ground = RuntimeMaterial.Create(new Color(0.997f, 1f, 1f), 0.02f);
             ground.color = Color.white;
-            ground.mainTexture = CreateTiledTexture(
+            ground.mainTexture = dryFieldTexture != null ? dryFieldTexture : CreateTiledTexture(
                 new Color(0.45f, 0.48f, 0.23f), new Color(0.72f, 0.62f, 0.31f), new Color(0.27f, 0.38f, 0.18f), 5);
-            ground.mainTextureScale = new Vector2(0.92f, 0.92f);
+            ground.mainTextureScale = Vector2.one;
             renderer.sharedMaterial = ground;
             terrain.AddComponent<MeshCollider>().sharedMesh = mesh;
             terrain.isStatic = true;
@@ -189,9 +207,9 @@ namespace Eldoria
         {
             Material road = RuntimeMaterial.Create(new Color(0.999f, 1f, 1f), 0.025f);
             road.color = Color.white;
-            road.mainTexture = CreateTiledTexture(
+            road.mainTexture = lateriteTexture != null ? lateriteTexture : CreateTiledTexture(
                 new Color(0.45f, 0.25f, 0.13f), new Color(0.78f, 0.49f, 0.27f), new Color(0.31f, 0.18f, 0.12f), 11);
-            road.mainTextureScale = new Vector2(1.1f, 1.35f);
+            road.mainTextureScale = new Vector2(1.35f, 1.0f);
             return road;
         }
 
@@ -273,7 +291,10 @@ namespace Eldoria
             GameObject laneShoulder = new GameObject("Sunset village lane • sandy shoulders");
             laneShoulder.transform.SetParent(root, false);
             laneShoulder.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 6.4f, 0.015f);
-            laneShoulder.AddComponent<MeshRenderer>().sharedMaterial = RuntimeMaterial.Create(new Color(0.56f, 0.42f, 0.26f), 0.02f);
+            Material shoulder = RuntimeMaterial.Create(Color.white, 0.02f);
+            shoulder.mainTexture = dryFieldTexture != null ? dryFieldTexture : lateriteTexture;
+            if (shoulder.mainTexture != null) shoulder.mainTextureScale = new Vector2(1.0f, 2.2f);
+            laneShoulder.AddComponent<MeshRenderer>().sharedMaterial = shoulder;
             GameObject lane = new GameObject("Sunset village lane • winding laterite track");
             lane.transform.SetParent(root, false);
             lane.AddComponent<MeshFilter>().sharedMesh = MakeRibbon(villageLane, 4.2f, 0.055f);
@@ -736,6 +757,12 @@ namespace Eldoria
         private static GameObject CreateTreeObject(Transform parent, bool palm)
         {
             GameObject tree = new GameObject(palm ? "Sugar palm" : "Dry-zone tamarind"); tree.transform.SetParent(parent, false);
+            Texture2D foliageTexture = palm ? sugarPalmTexture : tamarindTexture;
+            if (foliageTexture != null)
+            {
+                CreatePhotoTree(tree.transform, foliageTexture, palm);
+                return tree;
+            }
             Color bark = new Color(0.31f,0.21f,0.13f);
             Color leaf = palm ? new Color(0.38f,0.43f,0.20f) : new Color(0.40f,0.40f,0.20f);
             if (palm)
@@ -757,6 +784,55 @@ namespace Eldoria
             Primitive(tree.transform, "Canopy cluster", PrimitiveType.Sphere, new Vector3(-1.3f,5.15f,0.3f), new Vector3(2.4f,1.35f,2.0f), Color.Lerp(leaf, new Color(0.68f,0.51f,0.25f), 0.18f), false);
             Primitive(tree.transform, "Canopy cluster", PrimitiveType.Sphere, new Vector3(1.25f,5.25f,-0.4f), new Vector3(2.5f,1.45f,2.2f), Color.Lerp(leaf, Color.white, 0.06f), false);
             return tree;
+        }
+
+        private static void CreatePhotoTree(Transform parent, Texture2D texture, bool palm)
+        {
+            // Crossed alpha textured cards keep the distant grove photographic and
+            // inexpensive, while a capsule retains solid collision at the trunk.
+            float height = palm ? 8.2f : 6.4f;
+            float width = palm ? 4.2f : 7.6f;
+            Mesh mesh = new Mesh { name = palm ? "Crossed sugar palm photo cards" : "Crossed tamarind photo cards" };
+            Vector3[] vertices = new Vector3[16];
+            Vector2[] uv = new Vector2[16];
+            int[] triangles = new int[24];
+            Vector3[] widths = { Vector3.right * width * 0.5f, Vector3.forward * width * 0.5f };
+            for (int plane = 0; plane < 2; plane++)
+            {
+                int v = plane * 8;
+                Vector3 halfWidth = widths[plane];
+                vertices[v] = -halfWidth;
+                vertices[v + 1] = halfWidth;
+                vertices[v + 2] = -halfWidth + Vector3.up * height;
+                vertices[v + 3] = halfWidth + Vector3.up * height;
+                vertices[v + 4] = vertices[v];
+                vertices[v + 5] = vertices[v + 2];
+                vertices[v + 6] = vertices[v + 1];
+                vertices[v + 7] = vertices[v + 3];
+                uv[v] = new Vector2(0f, 0f); uv[v + 1] = new Vector2(1f, 0f);
+                uv[v + 2] = new Vector2(0f, 1f); uv[v + 3] = new Vector2(1f, 1f);
+                uv[v + 4] = new Vector2(0f, 0f); uv[v + 5] = new Vector2(0f, 1f);
+                uv[v + 6] = new Vector2(1f, 0f); uv[v + 7] = new Vector2(1f, 1f);
+                int t = plane * 12;
+                triangles[t] = v; triangles[t + 1] = v + 2; triangles[t + 2] = v + 1;
+                triangles[t + 3] = v + 1; triangles[t + 4] = v + 2; triangles[t + 5] = v + 3;
+                triangles[t + 6] = v + 4; triangles[t + 7] = v + 6; triangles[t + 8] = v + 5;
+                triangles[t + 9] = v + 6; triangles[t + 10] = v + 7; triangles[t + 11] = v + 5;
+            }
+            mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles;
+            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            GameObject foliage = new GameObject("Photo-real foliage • crossed cards");
+            foliage.transform.SetParent(parent, false);
+            foliage.AddComponent<MeshFilter>().sharedMesh = mesh;
+            Shader shader = Shader.Find("Unlit/Transparent") ?? Shader.Find("Sprites/Default");
+            Material material = new Material(shader) { name = palm ? "Sugar palm photo foliage" : "Tamarind photo foliage" };
+            material.mainTexture = texture;
+            if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
+            foliage.AddComponent<MeshRenderer>().sharedMaterial = material;
+            CapsuleCollider trunk = parent.gameObject.AddComponent<CapsuleCollider>();
+            trunk.center = new Vector3(0f, height * 0.33f, 0f);
+            trunk.height = height * 0.70f;
+            trunk.radius = palm ? 0.26f : 0.42f;
         }
 
         private static void ScatterGround(Transform root)
@@ -1293,9 +1369,29 @@ namespace Eldoria
         {
             GameObject obj = GameObject.CreatePrimitive(type); obj.name = name; obj.transform.SetParent(parent, false);
             obj.transform.localPosition = localPosition; obj.transform.localScale = localScale;
-            obj.GetComponent<Renderer>().sharedMaterial = RuntimeMaterial.Create(color,0.08f);
+            Material material = RuntimeMaterial.Create(color, 0.08f);
+            Texture2D surface = SurfaceTexture(name);
+            if (surface != null)
+            {
+                material.mainTexture = surface;
+                material.color = Color.white;
+                float repeatX = Mathf.Clamp(Mathf.Max(localScale.x, localScale.z) / 3.0f, 1f, 8f);
+                float repeatY = Mathf.Clamp(Mathf.Max(localScale.y, localScale.z) / 3.0f, 1f, 8f);
+                material.mainTextureScale = new Vector2(repeatX, repeatY);
+            }
+            obj.GetComponent<Renderer>().sharedMaterial = material;
             if (!collider) { Collider c = obj.GetComponent<Collider>(); if (c != null) UnityEngine.Object.Destroy(c); }
             return obj;
+        }
+
+        private static Texture2D SurfaceTexture(string objectName)
+        {
+            string lower = objectName.ToLowerInvariant();
+            if (lower.Contains("thatch") || lower.Contains("roof") || lower.Contains("awning")) return thatchTexture;
+            if (lower.Contains("teak") || lower.Contains("timber") || lower.Contains("woven") || lower.Contains("bamboo") || lower.Contains("wood") || lower.Contains("fence rail")) return teakTexture;
+            if (lower.Contains("brick") || lower.Contains("pagoda") || lower.Contains("temple") || lower.Contains("sanctuary") || lower.Contains("terrace") || lower.Contains("plinth") || lower.Contains("spire") || lower.Contains("eave")) return templeBrickTexture;
+            if (lower.Contains("earth bank") || lower.Contains("courtyard ground") || lower.Contains("packed earth") || lower.Contains("village lane") || lower.Contains("road shoulder")) return dryFieldTexture;
+            return null;
         }
 
         private static float RiverCenterX(float z)
@@ -1332,6 +1428,8 @@ namespace Eldoria
         public GameBootstrap game;
         private Light sun;
         private Material skyMaterial;
+        private Material nightSkyMaterial;
+        private bool usingNightSky;
 
         public void Initialize(GameBootstrap owner) { game = owner; }
 
@@ -1340,12 +1438,25 @@ namespace Eldoria
             GameObject lightObject = new GameObject("Sun • day and night"); lightObject.transform.SetParent(transform, false);
             lightObject.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
             sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
-            skyMaterial = new Material(Shader.Find("Skybox/Procedural"));
+            Texture2D panorama = Resources.Load<Texture2D>("Environment/BaganSunrisePanorama");
+            Shader panoramicShader = Shader.Find("Skybox/Panoramic");
+            skyMaterial = panorama != null && panoramicShader != null
+                ? new Material(panoramicShader) { name = "Bagan sunrise photographic panorama" }
+                : new Material(Shader.Find("Skybox/Procedural"));
+            nightSkyMaterial = new Material(Shader.Find("Skybox/Procedural")) { name = "Night sky" };
+            if (panorama != null && panoramicShader != null)
+            {
+                if (skyMaterial.HasProperty("_MainTex")) skyMaterial.SetTexture("_MainTex", panorama);
+                if (skyMaterial.HasProperty("_Mapping")) skyMaterial.SetFloat("_Mapping", 1f);
+                if (skyMaterial.HasProperty("_ImageType")) skyMaterial.SetFloat("_ImageType", 0f);
+                if (skyMaterial.HasProperty("_Rotation")) skyMaterial.SetFloat("_Rotation", 0f);
+                if (skyMaterial.HasProperty("_Tint")) skyMaterial.SetColor("_Tint", Color.white);
+            }
             RenderSettings.skybox = skyMaterial;
             RenderSettings.sun = sun;
-            if (skyMaterial.HasProperty("_SunDisk")) skyMaterial.SetFloat("_SunDisk", 2f);
-            if (skyMaterial.HasProperty("_SunSize")) skyMaterial.SetFloat("_SunSize", 0.075f);
-            if (skyMaterial.HasProperty("_AtmosphereThickness")) skyMaterial.SetFloat("_AtmosphereThickness", 1.15f);
+            if (nightSkyMaterial.HasProperty("_SunDisk")) nightSkyMaterial.SetFloat("_SunDisk", 2f);
+            if (nightSkyMaterial.HasProperty("_SunSize")) nightSkyMaterial.SetFloat("_SunSize", 0.075f);
+            if (nightSkyMaterial.HasProperty("_AtmosphereThickness")) nightSkyMaterial.SetFloat("_AtmosphereThickness", 1.15f);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.0010f;
             AudioSource ambience=gameObject.AddComponent<AudioSource>();
@@ -1386,6 +1497,12 @@ namespace Eldoria
             // spawn view, like the warm Bagan reference panorama.
             sun.transform.rotation = Quaternion.Euler(sunAngle, 145f, 0f);
             float daylight = Mathf.Clamp01((Mathf.Sin(time * Mathf.PI * 2f) + 0.13f) * 1.25f);
+            bool shouldUseNightSky = daylight < 0.12f;
+            if (shouldUseNightSky != usingNightSky)
+            {
+                usingNightSky = shouldUseNightSky;
+                RenderSettings.skybox = usingNightSky ? nightSkyMaterial : skyMaterial;
+            }
             float sunset = Mathf.Max(
                 Mathf.Exp(-Mathf.Pow((time - 0.44f) / 0.075f, 2f)),
                 Mathf.Exp(-Mathf.Pow((time - 0.56f) / 0.075f, 2f)));
@@ -1405,10 +1522,14 @@ namespace Eldoria
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.13f, 0.11f, 0.10f), new Color(0.38f, 0.28f, 0.20f), daylight);
             RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.73f,0.65f,0.52f), daylight);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(0.88f, 0.51f, 0.39f), sunset * 0.90f);
-            if (skyMaterial != null && skyMaterial.HasProperty("_SkyTint")) skyMaterial.SetColor("_SkyTint", skyTint);
-            if (skyMaterial != null && skyMaterial.HasProperty("_GroundColor"))
-                skyMaterial.SetColor("_GroundColor", Color.Lerp(new Color(0.19f, 0.17f, 0.19f), new Color(0.62f, 0.47f, 0.35f), daylight));
-            if (skyMaterial != null && skyMaterial.HasProperty("_Exposure")) skyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.72f, 1.12f, daylight));
+            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_SkyTint")) nightSkyMaterial.SetColor("_SkyTint", skyTint);
+            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_GroundColor"))
+                nightSkyMaterial.SetColor("_GroundColor", Color.Lerp(new Color(0.19f, 0.17f, 0.19f), new Color(0.62f, 0.47f, 0.35f), daylight));
+            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_Exposure")) nightSkyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.72f, 1.12f, daylight));
+            if (skyMaterial != null && skyMaterial.HasProperty("_Exposure"))
+                skyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.18f, 1.0f, daylight));
+            if (skyMaterial != null && skyMaterial.HasProperty("_Tint"))
+                skyMaterial.SetColor("_Tint", Color.Lerp(new Color(0.17f, 0.24f, 0.42f), Color.white, daylight));
         }
     }
 
