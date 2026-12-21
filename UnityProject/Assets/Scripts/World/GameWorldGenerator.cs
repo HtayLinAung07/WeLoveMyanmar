@@ -1229,7 +1229,7 @@ namespace Eldoria
         private static void CreateTransport(Transform root)
         {
             Vector3 garagePos = new Vector3(-30f, Height(-30f,-25f), -25f);
-            GameObject garage = new GameObject("Nyaung U Vehicle Yard • rentals and sales"); garage.transform.SetParent(root,false); garage.transform.position=garagePos;
+            GameObject garage = new GameObject("Nyaung U Carriage Yard • Burmese horse cart rentals and sales"); garage.transform.SetParent(root,false); garage.transform.position=garagePos;
             Primitive(garage.transform,"Teak yard sign",PrimitiveType.Cube,new Vector3(0f,3.8f,0f),new Vector3(9f,0.45f,0.35f),new Color(0.39f,0.25f,0.14f),true);
             Primitive(garage.transform,"Timber shade awning",PrimitiveType.Cube,new Vector3(0f,3.1f,2.8f),new Vector3(9f,0.3f,3.8f),new Color(0.58f,0.42f,0.24f),true);
             Primitive(garage.transform,"Service counter",PrimitiveType.Cube,new Vector3(0f,0.6f,4.2f),new Vector3(3f,1.2f,1f),new Color(0.32f,0.22f,0.13f),true);

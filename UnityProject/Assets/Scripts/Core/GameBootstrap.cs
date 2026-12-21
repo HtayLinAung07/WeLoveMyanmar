@@ -231,6 +231,7 @@ namespace Eldoria
             playerProxy.owner = this;
             spawnedVehicles.Clear();
             SpawnOwnedVehicles();
+            SpawnPublicHorseCart();
             if (Save.busRideActive && Save.busFarePaid && routeBus != null)
             {
                 AttachPlayerToBus(routeBus);
@@ -719,7 +720,7 @@ namespace Eldoria
             string displayName; int price;
             if (type == "bicycle") { displayName = "Willow commuter bicycle"; price = 350; }
             else if (type == "motorcycle") { displayName = "Pinecrest motorcycle"; price = 1250; }
-            else { displayName = "Wayfarer touring car"; price = 3600; type = "car"; }
+            else { displayName = "Bagan Burmese horse cart"; price = 3600; type = "horse_cart"; }
             bool success = PurchaseVehicle(type, displayName, price);
             if (success) SpawnOwnedVehicles();
             return success;
@@ -730,7 +731,7 @@ namespace Eldoria
             string displayName; int price;
             if (type == "bicycle") { displayName = "rental bicycle"; price = 35; }
             else if (type == "motorcycle") { displayName = "rental motorcycle"; price = 120; }
-            else { displayName = "rental car"; price = 240; type = "car"; }
+            else { displayName = "rental Bagan horse cart"; price = 240; type = "horse_cart"; }
             bool success = RentVehicle(type, displayName, price, 30);
             if (success) SpawnOwnedVehicles();
             return success;
@@ -809,12 +810,26 @@ namespace Eldoria
             }
         }
 
+        private void SpawnPublicHorseCart()
+        {
+            if (worldRoot == null || Player == null) return;
+            VehicleRecord publicCart = new VehicleRecord
+            {
+                vehicleId = "public_bagan_horse_cart",
+                vehicleType = "horse_cart",
+                displayName = "Bagan public horse cart",
+                rented = false
+            };
+            WorldVehicleFactory.Spawn(this, worldRoot.transform, publicCart, WorldLocationCatalog.BusStop(0));
+        }
+
         public void BeginVehicleRide(RideableVehicle vehicle)
         {
             if (Player == null || vehicle == null) return;
             ActiveVehicle = vehicle;
-            Player.transform.SetParent(vehicle.transform, false);
-            Player.transform.localPosition = new Vector3(0f, vehicle.vehicleType == "car" ? -0.8f : 0.05f, 0f);
+            Transform seat = vehicle.passengerOnly && vehicle.passengerSeat != null ? vehicle.passengerSeat : vehicle.transform;
+            Player.transform.SetParent(seat, false);
+            Player.transform.localPosition = vehicle.passengerOnly ? Vector3.zero : new Vector3(0f, vehicle.vehicleType == "car" ? -0.8f : 0.05f, 0f);
             Player.transform.localRotation = Quaternion.identity;
             Player.SetDriving(true);
         }

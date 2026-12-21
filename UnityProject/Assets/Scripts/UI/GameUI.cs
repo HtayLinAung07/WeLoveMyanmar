@@ -636,7 +636,7 @@ namespace Eldoria
         private void DrawGarage()
         {
             DrawPanel(new Rect(285,74,710,574));
-            DrawLabel("WAYFARER GARAGE",new Rect(330,102,620,42),28,Gold,FontStyle.Bold,TextAnchor.MiddleCenter);
+            DrawLabel("BAGAN CARRIAGE YARD",new Rect(330,102,620,42),28,Gold,FontStyle.Bold,TextAnchor.MiddleCenter);
             DrawLabel("Balance  $"+game.Save.money+"     Rentals last 30 real-time minutes",new Rect(350,146,580,28),14,Muted,FontStyle.Normal,TextAnchor.MiddleCenter);
             DrawLabel("BICYCLES  •  $350 BUY  /  $35 RENT",new Rect(370,202,540,27),15,Ink,FontStyle.Bold);
             if(DrawButton("Buy",new Rect(380,236,210,44))) game.BuyVehicle("bicycle");
@@ -644,9 +644,9 @@ namespace Eldoria
             DrawLabel("MOTORCYCLES  •  $1,250 BUY  /  $120 RENT",new Rect(370,298,540,27),15,Ink,FontStyle.Bold);
             if(DrawButton("Buy",new Rect(380,332,210,44))) game.BuyVehicle("motorcycle");
             if(DrawButton("Rent",new Rect(610,332,210,44))) game.RentVehicleType("motorcycle");
-            DrawLabel("TOURING CARS  •  $3,600 BUY  /  $240 RENT",new Rect(370,394,540,27),15,Ink,FontStyle.Bold);
-            if(DrawButton("Buy",new Rect(380,428,210,44))) game.BuyVehicle("car");
-            if(DrawButton("Rent",new Rect(610,428,210,44))) game.RentVehicleType("car");
+            DrawLabel("BURMESE HORSE CART  •  $3,600 BUY  /  $240 RENT",new Rect(370,394,540,27),15,Ink,FontStyle.Bold);
+            if(DrawButton("Buy cart",new Rect(380,428,210,44))) game.BuyVehicle("horse_cart");
+            if(DrawButton("Rent cart",new Rect(610,428,210,44))) game.RentVehicleType("horse_cart");
             DrawLabel("YOUR VEHICLES",new Rect(370,486,540,22),13,Gold,FontStyle.Bold);
             int count=game.Save.vehicles==null?0:Mathf.Min(3,game.Save.vehicles.Count);
             for(int i=0;i<count;i++)
