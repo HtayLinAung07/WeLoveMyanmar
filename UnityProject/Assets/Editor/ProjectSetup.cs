@@ -16,6 +16,38 @@ namespace Eldoria.Editor
         private const string ResourcePrefabPath = "Assets/Resources/Prefabs";
         private const string MaterialPath = "Assets/Materials";
 
+        [MenuItem("Eldoria/Create Bagan panorama material")]
+        public static void CreateBaganPanoramaMaterial()
+        {
+            const string materialPath = "Assets/Resources/Environment/BaganPanoramicSky.mat";
+            const string texturePath = "Assets/Resources/Environment/BaganSunrisePanorama.png";
+            Texture2D panorama = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            Shader shader = Shader.Find("Skybox/Panoramic");
+            if (panorama == null || shader == null)
+                throw new System.Exception("The Bagan panorama texture or Skybox/Panoramic shader is unavailable.");
+
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
+            if (material == null)
+            {
+                material = new Material(shader) { name = "Bagan sunrise photographic panorama" };
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            else
+            {
+                material.shader = shader;
+            }
+            material.SetTexture("_MainTex", panorama);
+            if (material.HasProperty("_Mapping")) material.SetFloat("_Mapping", 1f);
+            if (material.HasProperty("_ImageType")) material.SetFloat("_ImageType", 0f);
+            if (material.HasProperty("_Rotation")) material.SetFloat("_Rotation", 0f);
+            if (material.HasProperty("_Tint")) material.SetColor("_Tint", Color.white);
+            if (material.HasProperty("_Exposure")) material.SetFloat("_Exposure", 1f);
+            EditorUtility.SetDirty(material);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("Created and saved the Bagan panorama sky material.");
+        }
+
         [MenuItem("Eldoria/Generate playable scene")]
         public static void GeneratePlayableProject()
         {
@@ -86,7 +118,9 @@ namespace Eldoria.Editor
             if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                 throw new System.Exception("Web Build Support is not installed for this Unity Editor. Add Web Build Support in Unity Hub, then run this command again.");
 
-            // Ensure Unity switches to the installed Web module before building.
+            // Unity can report a successful player build while its Web post-process
+            // callback rejects the target if the Editor is still on Windows. Switch
+            // the active platform first so the Web support module is fully loaded.
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL &&
                 !EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL))
                 throw new System.Exception("Could not switch the active build target to Web. Open Build Profiles and select Web, then retry.");

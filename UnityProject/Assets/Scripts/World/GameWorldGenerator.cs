@@ -1440,9 +1440,12 @@ namespace Eldoria
             sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
             Texture2D panorama = Resources.Load<Texture2D>("Environment/BaganSunrisePanorama");
             Shader panoramicShader = Shader.Find("Skybox/Panoramic");
-            skyMaterial = panorama != null && panoramicShader != null
-                ? new Material(panoramicShader) { name = "Bagan sunrise photographic panorama" }
-                : new Material(Shader.Find("Skybox/Procedural"));
+            Material savedPanoramaMaterial = Resources.Load<Material>("Environment/BaganPanoramicSky");
+            skyMaterial = panorama != null && savedPanoramaMaterial != null
+                ? new Material(savedPanoramaMaterial)
+                : panorama != null && panoramicShader != null
+                    ? new Material(panoramicShader) { name = "Bagan sunrise photographic panorama" }
+                    : new Material(Shader.Find("Skybox/Procedural"));
             nightSkyMaterial = new Material(Shader.Find("Skybox/Procedural")) { name = "Night sky" };
             if (panorama != null && panoramicShader != null)
             {
