@@ -32,6 +32,9 @@ namespace Eldoria
 
         public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -9f), -9f);
         public const float WorldEdge = 340f;
+        // Gameplay stays inside WorldEdge, while the visible ground continues far
+        // past it so the sky panorama cannot show through as a second landscape.
+        private const float TerrainEdge = 1200f;
 
         public static Vector3 ClampToWorldBounds(Vector3 position)
         {
@@ -172,7 +175,9 @@ namespace Eldoria
 
         private static void CreateTerrain(Transform root)
         {
-            const int resolution = 145;
+            // 255 keeps the generated mesh below Unity's default 16-bit index
+            // limit while retaining enough ground detail across the long vista.
+            const int resolution = 255;
             int vertexCount = resolution * resolution;
             Vector3[] vertices = new Vector3[vertexCount];
             Vector2[] uv = new Vector2[vertexCount];
@@ -182,8 +187,8 @@ namespace Eldoria
             {
                 for (int x = 0; x < resolution; x++)
                 {
-                    float wx = Mathf.Lerp(-WorldEdge, WorldEdge, (float)x / (resolution - 1));
-                    float wz = Mathf.Lerp(-WorldEdge, WorldEdge, (float)z / (resolution - 1));
+                    float wx = Mathf.Lerp(-TerrainEdge, TerrainEdge, (float)x / (resolution - 1));
+                    float wz = Mathf.Lerp(-TerrainEdge, TerrainEdge, (float)z / (resolution - 1));
                     int i = z * resolution + x;
                     vertices[i] = new Vector3(wx, Height(wx, wz), wz);
                     uv[i] = new Vector2((float)x / (resolution - 1) * 14f, (float)z / (resolution - 1) * 14f);
@@ -198,7 +203,7 @@ namespace Eldoria
             }
             Mesh mesh = new Mesh { name = "Bagan dry-zone plain" };
             mesh.vertices = vertices; mesh.uv = uv; mesh.triangles = triangles; mesh.RecalculateNormals(); mesh.RecalculateBounds();
-            GameObject terrain = new GameObject("Bagan plain • 680m x 680m");
+            GameObject terrain = new GameObject("Continuous Bagan ground to horizon • 2.4km x 2.4km");
             terrain.transform.SetParent(root, false);
             MeshFilter filter = terrain.AddComponent<MeshFilter>(); filter.sharedMesh = mesh;
             MeshRenderer renderer = terrain.AddComponent<MeshRenderer>();

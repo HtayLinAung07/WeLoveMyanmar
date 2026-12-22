@@ -224,7 +224,7 @@ namespace Eldoria
             cameraObject.tag = "MainCamera";
             Camera camera = cameraObject.GetComponent<Camera>();
             if (camera == null) camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 64f; camera.nearClipPlane = 0.08f; camera.farClipPlane = 850f;
+            camera.fieldOfView = 64f; camera.nearClipPlane = 0.08f; camera.farClipPlane = 1500f;
             if (cameraObject.GetComponent<AudioListener>() == null) cameraObject.AddComponent<AudioListener>();
             Player = playerObject.AddComponent<PlayerController>();
             Player.Initialize(this, Save, camera);
