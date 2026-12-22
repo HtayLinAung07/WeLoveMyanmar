@@ -1046,6 +1046,13 @@ namespace Eldoria
             Primitive(shrine.transform, "Laterite approach path", PrimitiveType.Cube,
                 new Vector3(0f, 0.055f, 9.55f), new Vector3(4.35f, 0.11f, 2.75f),
                 new Color(0.55f, 0.29f, 0.19f), true);
+            // Broad, low brick terraces give the walk-in hall the stepped Bagan
+            // silhouette in the reference photos. The center gap lines up with the
+            // approach so visitors can still walk straight into the sanctuary.
+            CreateOpenFoundationCourse(shrine.transform, "Lower weathered brick terrace", 15.4f, 1.25f,
+                0.17f, 0.34f, 2.55f, weatheredBrick, true);
+            CreateOpenFoundationCourse(shrine.transform, "Upper temple brick terrace", 14.0f, 1.05f,
+                0.44f, 0.24f, 2.45f, brick, true);
             Primitive(shrine.transform, "Front threshold gold inlay", PrimitiveType.Cube,
                 new Vector3(0f, 0.18f, 6.40f), new Vector3(3.75f, 0.035f, 0.14f), gold, false);
             Primitive(shrine.transform, "Rear brick wall", PrimitiveType.Cube,
@@ -1060,12 +1067,26 @@ namespace Eldoria
                 new Vector3(5.0f, 2.65f, 6.42f), new Vector3(2.85f, 5.25f, 0.32f), brick, true);
             Primitive(shrine.transform, "Entry lintel above open arch", PrimitiveType.Cube,
                 new Vector3(0f, 5.62f, 6.42f), new Vector3(7.15f, 0.85f, 0.32f), brick, true);
-            Primitive(shrine.transform, "Open doorway golden surround", PrimitiveType.Cube,
-                new Vector3(0f, 5.24f, 6.23f), new Vector3(3.85f, 0.18f, 0.18f), gold, false);
-            Primitive(shrine.transform, "Doorway left gold trim", PrimitiveType.Cube,
-                new Vector3(-1.88f, 2.7f, 6.23f), new Vector3(0.16f, 5.1f, 0.18f), gold, false);
-            Primitive(shrine.transform, "Doorway right gold trim", PrimitiveType.Cube,
-                new Vector3(1.88f, 2.7f, 6.23f), new Vector3(0.16f, 5.1f, 0.18f), gold, false);
+            // Replace the flat square doorway trim with a carved, pointed brick
+            // portal and a thin gilded inner moulding like the temple photo.
+            Primitive(shrine.transform, "Carved stone portal left jamb", PrimitiveType.Cube,
+                new Vector3(-2.02f, 1.48f, 6.12f), new Vector3(0.50f, 2.96f, 0.52f), sandstone, true);
+            Primitive(shrine.transform, "Carved stone portal right jamb", PrimitiveType.Cube,
+                new Vector3(2.02f, 1.48f, 6.12f), new Vector3(0.50f, 2.96f, 0.52f), sandstone, true);
+            Primitive(shrine.transform, "Portal left carved capital", PrimitiveType.Cube,
+                new Vector3(-2.02f, 3.02f, 6.12f), new Vector3(0.82f, 0.28f, 0.66f), weatheredBrick, false);
+            Primitive(shrine.transform, "Portal right carved capital", PrimitiveType.Cube,
+                new Vector3(2.02f, 3.02f, 6.12f), new Vector3(0.82f, 0.28f, 0.66f), weatheredBrick, false);
+            CreatePointedMasonryArch(shrine.transform, "Sandstone pointed entrance arch",
+                6.12f, 1.77f, 3.02f, 2.10f, 0.54f, 0.48f, sandstone);
+            CreatePointedMasonryArch(shrine.transform, "Gilded inner arch moulding",
+                6.40f, 1.82f, 3.00f, 2.00f, 0.13f, 0.12f, gold);
+            Primitive(shrine.transform, "Carved lotus above entrance", PrimitiveType.Sphere,
+                new Vector3(0f, 5.48f, 6.15f), new Vector3(0.56f, 0.36f, 0.12f), gold, false);
+            for (int relief = -2; relief <= 2; relief++)
+                Primitive(shrine.transform, "Weathered brick entrance frieze", PrimitiveType.Cube,
+                    new Vector3(relief * 0.72f, 5.82f, 6.17f), new Vector3(0.54f, 0.18f, 0.13f),
+                    relief % 2 == 0 ? sandstone : weatheredBrick, false);
 
             // Layered brick eaves and finial reproduce the low, stepped temple silhouette.
             CreateEaveRing(shrine.transform, "First broad temple eave", 6.18f, 14.4f, 3.0f, 0.48f, weatheredBrick, true);
@@ -1098,6 +1119,26 @@ namespace Eldoria
                 }
             }
 
+            // A recessed pointed altar niche, layered gold frame, and dark bronze
+            // backing create the deep glowing shrine seen in the interior photos.
+            Primitive(shrine.transform, "Gilded Buddha altar backing", PrimitiveType.Cube,
+                new Vector3(0f, 3.25f, -6.18f), new Vector3(4.85f, 5.55f, 0.12f),
+                new Color(0.43f, 0.23f, 0.12f), false);
+            CreatePointedMasonryArch(shrine.transform, "Carved altar niche arch",
+                -6.07f, 2.12f, 2.40f, 2.58f, 0.40f, 0.30f, weatheredBrick);
+            CreatePointedMasonryArch(shrine.transform, "Gilded altar niche fillet",
+                -5.87f, 1.96f, 2.45f, 2.45f, 0.15f, 0.12f, gold);
+            for (int ray = 0; ray < 11; ray++)
+            {
+                float angle = Mathf.Lerp(-72f, 72f, ray / 10f);
+                float radians = angle * Mathf.Deg2Rad;
+                Vector3 rayPosition = new Vector3(Mathf.Sin(radians) * 1.52f,
+                    3.35f + Mathf.Cos(radians) * 1.72f, -5.78f);
+                GameObject rayBlock = Primitive(shrine.transform, "Aureole carved gold ray",
+                    PrimitiveType.Cube, rayPosition, new Vector3(0.09f, 0.72f, 0.07f), gold, false);
+                rayBlock.transform.localRotation = Quaternion.Euler(0f, 0f, -angle);
+            }
+
             // Side alcoves, lamp stands and a central red prayer mat keep the room bright and legible.
             for (int side = -1; side <= 1; side += 2)
             {
@@ -1117,6 +1158,8 @@ namespace Eldoria
                 warmLight.type = LightType.Point; warmLight.color = new Color(1f, 0.71f, 0.42f);
                 warmLight.intensity = 1.35f; warmLight.range = 12f; warmLight.shadows = LightShadows.None;
             }
+            CreateShrineGuardian(shrine.transform, -1, new Color(0.18f, 0.36f, 0.43f), gold);
+            CreateShrineGuardian(shrine.transform, 1, new Color(0.25f, 0.30f, 0.48f), gold);
             Primitive(shrine.transform, "Red woven prayer mat", PrimitiveType.Cube,
                 new Vector3(0f, 0.20f, 1.15f), new Vector3(3.1f, 0.07f, 2.0f), new Color(0.46f, 0.16f, 0.12f), false);
             Primitive(shrine.transform, "Prayer mat gold border front", PrimitiveType.Cube,
@@ -1189,6 +1232,94 @@ namespace Eldoria
             Light fill = shrineLight.AddComponent<Light>();
             fill.type = LightType.Point; fill.color = new Color(1f, 0.81f, 0.57f);
             fill.intensity = 2.15f; fill.range = 20f; fill.shadows = LightShadows.None;
+        }
+
+        private static void CreateOpenFoundationCourse(Transform parent, string name, float outerSize,
+            float bandWidth, float y, float height, float entranceGapHalfWidth, Color color, bool collider)
+        {
+            float half = outerSize * 0.5f;
+            float sideOffset = half - bandWidth * 0.5f;
+            float sideLength = outerSize - bandWidth * 2f;
+            Primitive(parent, name + " • rear", PrimitiveType.Cube,
+                new Vector3(0f, y, -sideOffset), new Vector3(outerSize, height, bandWidth), color, collider);
+            Primitive(parent, name + " • left side", PrimitiveType.Cube,
+                new Vector3(-sideOffset, y, 0f), new Vector3(bandWidth, height, sideLength), color, collider);
+            Primitive(parent, name + " • right side", PrimitiveType.Cube,
+                new Vector3(sideOffset, y, 0f), new Vector3(bandWidth, height, sideLength), color, collider);
+
+            float segmentLength = Mathf.Max(0.1f, half - entranceGapHalfWidth);
+            float segmentCenter = entranceGapHalfWidth + segmentLength * 0.5f;
+            Primitive(parent, name + " • front left", PrimitiveType.Cube,
+                new Vector3(-segmentCenter, y, sideOffset), new Vector3(segmentLength, height, bandWidth), color, collider);
+            Primitive(parent, name + " • front right", PrimitiveType.Cube,
+                new Vector3(segmentCenter, y, sideOffset), new Vector3(segmentLength, height, bandWidth), color, collider);
+        }
+
+        /// <summary>Builds a pointed Bagan arch from individually readable stone voussoirs.</summary>
+        private static void CreatePointedMasonryArch(Transform parent, string name, float z,
+            float halfWidth, float springHeight, float rise, float band, float depth, Color color)
+        {
+            const int segmentsPerSide = 8;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                for (int segment = 0; segment < segmentsPerSide; segment++)
+                {
+                    float t0 = (Mathf.PI * 0.5f) * segment / segmentsPerSide;
+                    float t1 = (Mathf.PI * 0.5f) * (segment + 1) / segmentsPerSide;
+                    Vector2 inner0 = new Vector2(side * halfWidth * Mathf.Cos(t0), springHeight + rise * Mathf.Sin(t0));
+                    Vector2 inner1 = new Vector2(side * halfWidth * Mathf.Cos(t1), springHeight + rise * Mathf.Sin(t1));
+                    Vector2 outer0 = new Vector2(side * (halfWidth + band) * Mathf.Cos(t0), springHeight + (rise + band) * Mathf.Sin(t0));
+                    Vector2 outer1 = new Vector2(side * (halfWidth + band) * Mathf.Cos(t1), springHeight + (rise + band) * Mathf.Sin(t1));
+                    Vector2 center = (inner0 + inner1 + outer0 + outer1) * 0.25f;
+                    Vector2 tangent = ((inner1 + outer1) - (inner0 + outer0)).normalized;
+                    float innerLength = Vector2.Distance(inner0, inner1);
+                    float outerLength = Vector2.Distance(outer0, outer1);
+                    float blockLength = (innerLength + outerLength) * 0.5f + 0.035f;
+                    GameObject stone = Primitive(parent, name + " voussoir", PrimitiveType.Cube,
+                        new Vector3(center.x, center.y, z), new Vector3(blockLength, band, depth), color, false);
+                    stone.transform.localRotation = Quaternion.Euler(0f, 0f,
+                        Mathf.Atan2(tangent.y, tangent.x) * Mathf.Rad2Deg);
+                }
+            }
+        }
+
+        private static void CreateShrineGuardian(Transform parent, int side, Color robe, Color gold)
+        {
+            float x = side * 4.35f;
+            float z = -3.05f;
+            Color skin = new Color(0.58f, 0.36f, 0.22f);
+            Color dark = new Color(0.18f, 0.12f, 0.085f);
+            Primitive(parent, "Guardian statue brick plinth", PrimitiveType.Cube,
+                new Vector3(x, 0.22f, z), new Vector3(1.02f, 0.44f, 0.84f), new Color(0.43f, 0.22f, 0.13f), false);
+            Primitive(parent, "Guardian statue gold plinth band", PrimitiveType.Cube,
+                new Vector3(x, 0.48f, z), new Vector3(1.08f, 0.10f, 0.88f), gold, false);
+            Primitive(parent, "Guardian statue folded robe", PrimitiveType.Cylinder,
+                new Vector3(x, 1.05f, z), new Vector3(0.72f, 0.62f, 0.54f), robe, false);
+            Primitive(parent, "Guardian statue torso", PrimitiveType.Capsule,
+                new Vector3(x, 1.85f, z), new Vector3(0.48f, 0.66f, 0.42f), skin, false);
+            Primitive(parent, "Guardian statue sash", PrimitiveType.Cube,
+                new Vector3(x, 1.88f, z + 0.34f), new Vector3(0.52f, 0.18f, 0.08f), gold, false);
+            for (int arm = -1; arm <= 1; arm += 2)
+            {
+                Primitive(parent, "Guardian statue arm", PrimitiveType.Capsule,
+                    new Vector3(x + arm * 0.44f, 1.80f, z + 0.02f), new Vector3(0.16f, 0.57f, 0.17f), skin, false);
+                Primitive(parent, "Guardian statue hand", PrimitiveType.Sphere,
+                    new Vector3(x + arm * 0.46f, 1.23f, z + 0.10f), new Vector3(0.18f, 0.20f, 0.16f), gold, false);
+            }
+            Primitive(parent, "Guardian statue head", PrimitiveType.Sphere,
+                new Vector3(x, 2.70f, z + 0.02f), new Vector3(0.36f, 0.42f, 0.34f), skin, false);
+            Primitive(parent, "Guardian statue hair", PrimitiveType.Sphere,
+                new Vector3(x, 2.93f, z - 0.04f), new Vector3(0.37f, 0.24f, 0.35f), dark, false);
+            Primitive(parent, "Guardian statue left eye", PrimitiveType.Sphere,
+                new Vector3(x - 0.11f, 2.73f, z + 0.30f), new Vector3(0.045f, 0.035f, 0.025f), dark, false);
+            Primitive(parent, "Guardian statue right eye", PrimitiveType.Sphere,
+                new Vector3(x + 0.11f, 2.73f, z + 0.30f), new Vector3(0.045f, 0.035f, 0.025f), dark, false);
+            Primitive(parent, "Guardian statue crown band", PrimitiveType.Cylinder,
+                new Vector3(x, 2.99f, z), new Vector3(0.43f, 0.16f, 0.42f), gold, false);
+            Primitive(parent, "Guardian statue pointed crown", PrimitiveType.Cylinder,
+                new Vector3(x, 3.28f, z), new Vector3(0.48f, 0.48f, 0.46f), gold, false);
+            Primitive(parent, "Guardian statue crown jewel", PrimitiveType.Sphere,
+                new Vector3(x, 3.57f, z), new Vector3(0.13f, 0.20f, 0.13f), gold, false);
         }
 
         private static void CreateEaveRing(Transform parent, string name, float y, float outerSize,
@@ -1494,6 +1625,9 @@ namespace Eldoria
         private static Texture2D SurfaceTexture(string objectName)
         {
             string lower = objectName.ToLowerInvariant();
+            // Keep gilded altar details and Buddha ornaments gold instead of
+            // accidentally tinting them with the brick wall texture.
+            if (lower.Contains("gold") || lower.Contains("gilded") || lower.Contains("aureole")) return null;
             if (lower.Contains("thatch") || lower.Contains("roof") || lower.Contains("awning")) return thatchTexture;
             if (lower.Contains("teak") || lower.Contains("timber") || lower.Contains("woven") || lower.Contains("bamboo") || lower.Contains("wood") || lower.Contains("fence rail")) return teakTexture;
             if (lower.Contains("brick") || lower.Contains("pagoda") || lower.Contains("temple") || lower.Contains("sanctuary") || lower.Contains("terrace") || lower.Contains("plinth") || lower.Contains("spire") || lower.Contains("eave")) return templeBrickTexture;
