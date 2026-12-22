@@ -220,7 +220,10 @@ namespace Eldoria
             {
                 Rect rect = ButtonRect(i, safe, scale);
                 bool pressed = heldActions.Contains(ButtonActions[i]);
-                DrawTouchButton(rect, ButtonLabels[i], pressed, scale);
+                string label = ButtonLabels[i];
+                if (ButtonActions[i] == Action.Run && game.ActiveVehicle != null && game.ActiveVehicle.IsRidingHorse)
+                    label = "Gallop";
+                DrawTouchButton(rect, label, pressed, scale);
             }
 
             float hintWidth = Mathf.Min(Screen.width * 0.36f, 420f * scale);

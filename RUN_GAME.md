@@ -6,9 +6,9 @@ Open [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/) in a desktop 
 
 ## Controls
 
-On desktop, use **WASD** to move, the mouse to look, **Shift** to run, **Space** to jump, **E** to interact, **R** for the bus, **K** for a nearby horse cart, **P** to pray, **C** to sit or fall, and **V** to stand. Use **I** for inventory, **M** for the map, **J** for the journal, and **Esc** for pause.
+On desktop, use **WASD** to move, the mouse to look, **Shift** to run, **Space** to jump, **E** to interact, **R** for the bus, **K** for a nearby horse cart, **P** to pray, **C** to sit or fall, and **V** to stand. Use **I** for inventory, **M** for the map, **J** for the journal, and **Esc** for pause. When riding a horse, WASD walks and steers; hold **Shift** to gallop and release it to walk. Press **E** to dismount.
 
-On a phone or tablet, use the left on-screen joystick to move, drag the right side to look, and tap the labeled buttons. **Cart** is the horse-cart shortcut and **Pray** plays the prayer animation. Tap **Bus** at a bus stop to pay the fare and board. At the horse stable, choose a horse rental for 1, 2, or 3 coins.
+On a phone or tablet, use the left on-screen joystick to move, drag the right side to look, and tap the labeled buttons. **Cart** is the horse-cart shortcut and **Pray** plays the prayer animation. Tap **Bus** at a bus stop to pay the fare and board. At the horse stable, choose a horse rental for 1, 2, or 3 coins. While mounted, hold **Gallop** to run and release it to return to a normal walk.
 
 ## Open the Unity project
 

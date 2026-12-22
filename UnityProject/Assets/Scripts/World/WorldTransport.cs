@@ -263,21 +263,23 @@ namespace Eldoria
         private Transform[] upperLegs;
         private float travelSpeed;
         private float phase;
+        private bool galloping;
 
         public void Initialize(Transform[] legs) { upperLegs = legs; }
-        public void SetTravelSpeed(float speed) { travelSpeed = speed; }
+        public void SetTravelSpeed(float speed) { travelSpeed = speed; galloping = false; }
+        public void SetTravelSpeed(float speed, bool run) { travelSpeed = speed; galloping = run; }
 
         private void Update()
         {
-            phase += Time.deltaTime * (travelSpeed > 0.1f ? 6.2f : 1.1f);
+            phase += Time.deltaTime * (travelSpeed > 0.1f ? (galloping ? 8.5f : 5.2f) : 1.1f);
             if (upperLegs == null) return;
-            float amount = travelSpeed > 0.1f ? 0.30f : 0.025f;
+            float amount = travelSpeed > 0.1f ? (galloping ? 0.47f : 0.24f) : 0.012f;
             for (int i = 0; i < upperLegs.Length; i++)
             {
                 if (upperLegs[i] == null) continue;
-                float offset = (i == 0 || i == 3) ? 0f : Mathf.PI;
+                float offset = galloping ? (i == 0 || i == 3 ? 0f : Mathf.PI * 0.77f) : (i == 0 || i == 3 ? 0f : Mathf.PI);
                 float stride = Mathf.Sin(phase + offset) * amount;
-                upperLegs[i].localRotation = Quaternion.Euler(stride * Mathf.Rad2Deg, 0f, 0f);
+                upperLegs[i].localRotation = Quaternion.Euler(stride * Mathf.Rad2Deg, galloping ? Mathf.Sin(phase * 0.5f + i) * 3f : 0f, 0f);
             }
         }
     }
@@ -294,10 +296,15 @@ namespace Eldoria
         private HorseCartGait horseGait;
         private bool horseMount;
         private int horseStyle;
+        private float horseCurrentSpeed;
+        private bool horseRunning;
         private Rigidbody body;
         private float acceleration = 25f;
         private float steering = 3.5f;
         private float topSpeed = 15f;
+
+        public bool IsRidingHorse { get { return horseMount && occupied; } }
+        public bool HorseIsRunning { get { return IsRidingHorse && horseRunning; } }
 
         public void Initialize(GameBootstrap owner, VehicleRecord vehicle)
         {
@@ -310,8 +317,8 @@ namespace Eldoria
             {
                 int.TryParse(vehicleType.Substring("riding_horse_".Length), out horseStyle);
                 horseStyle = Mathf.Clamp(horseStyle, 0, 2);
-                topSpeed = 5.1f + horseStyle * 0.65f;
-                acceleration = topSpeed * 0.82f;
+                topSpeed = 5.8f + horseStyle * 0.55f;
+                acceleration = 4.2f;
                 horseGait = GetComponentInChildren<HorseCartGait>();
             }
             else if (vehicleType == "motorcycle") { acceleration = 40f; steering = 2.8f; topSpeed = 28f; }
@@ -327,9 +334,18 @@ namespace Eldoria
             float turn = Mathf.Clamp(Input.GetAxisRaw("Horizontal") + touchMove.x, -1f, 1f);
             if (horseMount)
             {
+                bool galloping = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift) ||
+                    (game.TouchControls != null && game.TouchControls.RunHeld);
+                bool paceChanged = horseRunning != galloping;
+                horseRunning = galloping;
+                if (paceChanged && Mathf.Abs(throttle) > 0.05f)
+                    game.ShowNotice(galloping ? "Horse speed: gallop. Release Run to return to a walk." : "Horse speed: walk.");
                 if (Mathf.Abs(turn) > 0.025f)
-                    transform.Rotate(0f, turn * 86f * Time.deltaTime, 0f, Space.Self);
-                float speed = Mathf.Min(topSpeed, Mathf.Abs(throttle) * acceleration);
+                    transform.Rotate(0f, turn * (galloping ? 76f : 58f) * Time.deltaTime, 0f, Space.Self);
+                float pace = galloping ? topSpeed : 2.35f + horseStyle * 0.18f;
+                float targetSpeed = Mathf.Abs(throttle) * pace;
+                horseCurrentSpeed = Mathf.MoveTowards(horseCurrentSpeed, targetSpeed, acceleration * Time.deltaTime);
+                float speed = horseCurrentSpeed;
                 if (Mathf.Abs(throttle) > 0.02f && speed > 0.1f)
                 {
                     Vector3 direction = transform.forward * Mathf.Sign(throttle);
@@ -350,7 +366,9 @@ namespace Eldoria
                         transform.position = position;
                     }
                 }
-                if (horseGait != null) horseGait.SetTravelSpeed(throttle * topSpeed);
+                if (horseGait != null) horseGait.SetTravelSpeed(throttle * speed, galloping && speed > 0.25f);
+                if (Input.GetKeyDown(KeyCode.E) || (game.TouchControls != null && game.TouchControls.Consume(MobileTouchControls.Action.Interact)))
+                    Exit();
                 return;
             }
             Vector3 horizontalVelocity = body.linearVelocity; horizontalVelocity.y = 0f;
@@ -377,7 +395,9 @@ namespace Eldoria
             occupied = true;
             if (passengerOnly && horseCartRoute != null) horseCartRoute.BeginPassengerTrip();
             game.BeginVehicleRide(this);
-            game.ShowNotice(passengerOnly ? "Passenger aboard the Bagan horse cart. Look around freely; press E to get off at a stop." : "W / S accelerate and reverse • A / D steer • Space brake • E exit");
+            game.ShowNotice(passengerOnly ? "Passenger aboard the Bagan horse cart. Look around freely; press E to get off at a stop." :
+                horseMount ? "Horse mounted. Use W / S or the joystick to walk; hold Shift or tap Gallop to run. E dismounts." :
+                "W / S accelerate and reverse • A / D steer • Space brake • E exit");
         }
 
         public void Exit()
@@ -386,6 +406,9 @@ namespace Eldoria
             if (passengerOnly && horseCartRoute != null && !horseCartRoute.IsStopped)
             { game.ShowNotice("Please stay seated until the horse cart stops at the next village."); return; }
             occupied = false;
+            horseRunning = false;
+            horseCurrentSpeed = 0f;
+            if (horseGait != null) horseGait.SetTravelSpeed(0f, false);
             game.EndVehicleRide(this);
             if (record != null)
             {
@@ -776,7 +799,7 @@ namespace Eldoria
             preview.transform.localPosition = localPosition;
             Color coat, light, mane;
             HorseColors(style, out coat, out light, out mane);
-            BuildBayHorse(preview.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero);
+            BuildBayHorse(preview.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero, false);
         }
 
         private static RideableVehicle SpawnRidingHorse(GameBootstrap game, Transform parent, VehicleRecord record, Vector3 position)
@@ -798,7 +821,9 @@ namespace Eldoria
 
             Color coat, light, mane;
             HorseColors(style, out coat, out light, out mane);
-            BuildBayHorse(root.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero);
+            BuildBayHorse(root.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero, false);
+            Transform horse = root.transform.Find("Bay horse • Bagan cart harness");
+            if (horse != null) BuildRidingTack(horse);
             Transform seat = new GameObject("Riding saddle seat").transform;
             seat.SetParent(root.transform, false);
             seat.localPosition = new Vector3(0f, 1.68f, -0.15f);
@@ -915,7 +940,7 @@ namespace Eldoria
             return new HorseCartBuild { passengerSeat = passengerSeat, wheels = new[] { leftWheel, rightWheel }, gait = gait };
         }
 
-        private static HorseCartGait BuildBayHorse(Transform root, Color coat, Color coatLight, Color dark, Color harness, Color brass, int style = 0, Vector3? localPosition = null)
+        private static HorseCartGait BuildBayHorse(Transform root, Color coat, Color coatLight, Color dark, Color harness, Color brass, int style = 0, Vector3? localPosition = null, bool cartHarness = true)
         {
             Transform horse = new GameObject("Bay horse • Bagan cart harness").transform;
             horse.SetParent(root, false);
@@ -930,35 +955,40 @@ namespace Eldoria
             AddVisual(horse, "Lower jaw", PrimitiveType.Sphere, new Vector3(0f, 1.83f, 1.97f), new Vector3(0.23f, 0.16f, 0.27f), coat);
             for (int side = -1; side <= 1; side += 2)
             {
-                AddVisual(horse, "Expressive dark eye", PrimitiveType.Sphere, new Vector3(side * 0.292f, 2.22f, 1.65f), new Vector3(0.105f, 0.12f, 0.11f), new Color(0.105f, 0.055f, 0.031f));
-                AddVisual(horse, "Eye catchlight", PrimitiveType.Sphere, new Vector3(side * 0.347f, 2.25f, 1.69f), new Vector3(0.028f, 0.035f, 0.032f), new Color(0.95f, 0.80f, 0.55f));
+                AddVisual(horse, "Expressive dark eye", PrimitiveType.Sphere, new Vector3(side * 0.292f, 2.22f, 1.65f), new Vector3(0.071f, 0.082f, 0.075f), new Color(0.075f, 0.039f, 0.024f));
+                AddVisual(horse, "Eye catchlight", PrimitiveType.Sphere, new Vector3(side * 0.348f, 2.25f, 1.69f), new Vector3(0.016f, 0.020f, 0.018f), new Color(0.83f, 0.70f, 0.50f));
                 AddVisual(horse, "Nostril", PrimitiveType.Sphere, new Vector3(side * 0.14f, 1.96f, 2.27f), new Vector3(0.06f, 0.055f, 0.045f), dark);
                 AddHorseVisual(horse, "Pointed ear", PrimitiveType.Capsule, new Vector3(side * 0.20f, 2.54f, 1.50f), new Vector3(0.13f, 0.31f, 0.13f), coat, horseSurface).transform.localRotation = Quaternion.Euler(-20f, 0f, side * 12f);
                 AddVisual(horse, "Ear inner", PrimitiveType.Cube, new Vector3(side * 0.20f, 2.56f, 1.56f), new Vector3(0.045f, 0.16f, 0.035f), new Color(0.37f, 0.11f, 0.09f));
                 AddBar(horse, "Leather bridle cheek strap", new Vector3(side * 0.34f, 2.37f, 1.48f), new Vector3(side * 0.27f, 1.96f, 2.0f), 0.027f, dark);
-                AddVisual(horse, "Brass harness bell", PrimitiveType.Sphere, new Vector3(side * 0.45f, 1.08f, 1.04f), new Vector3(0.12f, 0.15f, 0.12f), brass);
+                if (cartHarness) AddVisual(horse, "Brass harness bell", PrimitiveType.Sphere, new Vector3(side * 0.45f, 1.08f, 1.04f), new Vector3(0.12f, 0.15f, 0.12f), brass);
             }
             // Flowing forelock and mane: layered dark strands follow the neck's crest.
             AddHorseVisual(horse, "Forelock", PrimitiveType.Sphere, new Vector3(0f, 2.48f, 1.51f), new Vector3(0.36f, 0.18f, 0.39f), dark, horseSurface);
-            for (int strand = 0; strand < 7; strand++)
+            for (int strand = 0; strand < 5; strand++)
             {
-                float x = (strand - 3) * 0.065f;
-                AddBar(horse, "Mane strand", new Vector3(x, 2.39f, 1.42f), new Vector3(x * 1.25f, 1.55f, 1.24f), 0.035f, dark);
+                float x = (strand - 2) * 0.07f;
+                AddCurvedBar(horse, "Flowing mane strand", new Vector3(x, 2.40f, 1.43f),
+                    new Vector3(x * 1.7f, 2.01f, 1.34f), new Vector3(x * 1.45f, 1.55f, 1.22f), 4, 0.022f, dark);
             }
-            AddBar(horse, "Tail bone", new Vector3(0f, 1.55f, -0.94f), new Vector3(0f, 0.73f, -1.25f), 0.10f, dark);
+            AddCurvedBar(horse, "Tail bone", new Vector3(0f, 1.55f, -0.94f), new Vector3(0f, 1.05f, -1.20f), new Vector3(0f, 0.68f, -1.42f), 5, 0.075f, dark);
             for (int strand = -2; strand <= 2; strand++)
-                AddBar(horse, "Tail hair", new Vector3(strand * 0.04f, 0.83f, -1.18f), new Vector3(strand * 0.07f, 0.25f, -1.39f), 0.035f, dark);
+                AddCurvedBar(horse, "Tail hair", new Vector3(strand * 0.035f, 0.87f, -1.24f),
+                    new Vector3(strand * 0.06f, 0.54f, -1.39f), new Vector3(strand * 0.09f, 0.26f, -1.53f), 3, 0.018f, dark);
 
             // Harness and red travel tassels, with steel rings at the traces.
-            AddVisual(horse, "Padded leather collar", PrimitiveType.Capsule, new Vector3(0f, 1.30f, 0.94f), new Vector3(0.55f, 0.19f, 0.22f), new Color(0.19f, 0.075f, 0.04f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            AddBar(horse, "Breast strap", new Vector3(-0.46f, 1.32f, 1.00f), new Vector3(0.46f, 1.32f, 1.00f), 0.055f, harness);
-            AddBar(horse, "Belly harness", new Vector3(-0.40f, 0.89f, 0.23f), new Vector3(0.40f, 0.89f, 0.23f), 0.043f, harness);
             AddBar(horse, "Headstall brow band", new Vector3(-0.30f, 2.36f, 1.68f), new Vector3(0.30f, 2.36f, 1.68f), 0.035f, harness);
-            for (int side = -1; side <= 1; side += 2)
+            if (cartHarness)
             {
-                AddBar(horse, "Rein to driver", new Vector3(side * 0.26f, 2.00f, 1.95f), new Vector3(side * 0.32f, 1.18f, 0.83f), 0.018f, new Color(0.16f, 0.055f, 0.032f));
-                AddBar(horse, "Longitudinal harness trace", new Vector3(side * 0.45f, 1.02f, 0.97f), new Vector3(side * 0.56f, 0.90f, 2.78f), 0.035f, harness);
-                AddVisual(horse, "Harness brass ring", PrimitiveType.Cylinder, new Vector3(side * 0.48f, 1.01f, 1.12f), new Vector3(0.13f, 0.025f, 0.13f), brass).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                AddVisual(horse, "Padded leather collar", PrimitiveType.Capsule, new Vector3(0f, 1.30f, 0.94f), new Vector3(0.55f, 0.19f, 0.22f), new Color(0.19f, 0.075f, 0.04f)).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                AddBar(horse, "Breast strap", new Vector3(-0.46f, 1.32f, 1.00f), new Vector3(0.46f, 1.32f, 1.00f), 0.055f, harness);
+                AddBar(horse, "Belly harness", new Vector3(-0.40f, 0.89f, 0.23f), new Vector3(0.40f, 0.89f, 0.23f), 0.043f, harness);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    AddBar(horse, "Rein to driver", new Vector3(side * 0.26f, 2.00f, 1.95f), new Vector3(side * 0.32f, 1.18f, 0.83f), 0.018f, new Color(0.16f, 0.055f, 0.032f));
+                    AddBar(horse, "Longitudinal harness trace", new Vector3(side * 0.45f, 1.02f, 0.97f), new Vector3(side * 0.56f, 0.90f, 2.78f), 0.035f, harness);
+                    AddVisual(horse, "Harness brass ring", PrimitiveType.Cylinder, new Vector3(side * 0.48f, 1.01f, 1.12f), new Vector3(0.13f, 0.025f, 0.13f), brass).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                }
             }
 
             Transform[] legs = new Transform[4];
@@ -969,13 +999,46 @@ namespace Eldoria
                 pivot.localPosition = new Vector3((leg % 2 == 0 ? -0.36f : 0.36f), 0.92f, leg < 2 ? 0.73f : -0.56f);
                 legs[leg] = pivot;
                 Vector3 lower = leg < 2 ? new Vector3(0f, -0.38f, 0.07f) : new Vector3(0f, -0.36f, -0.02f);
-                AddHorseVisual(pivot, "Articulated upper cannon", PrimitiveType.Capsule, new Vector3(0f, -0.36f, 0f), new Vector3(0.19f, 0.42f, 0.19f), leg < 2 ? coatLight : coat, horseSurface);
-                AddHorseVisual(pivot, "Tapered fetlock", PrimitiveType.Capsule, lower, new Vector3(0.13f, 0.35f, 0.13f), coatLight, horseSurface);
-                AddVisual(pivot, "Polished hoof", PrimitiveType.Cube, new Vector3(0f, -0.82f, 0.08f), new Vector3(0.24f, 0.18f, 0.28f), dark);
+                AddHorseVisual(pivot, "Slender upper leg", PrimitiveType.Capsule, new Vector3(0f, -0.35f, 0f), new Vector3(leg < 2 ? 0.145f : 0.17f, 0.41f, leg < 2 ? 0.145f : 0.17f), coat, horseSurface);
+                AddHorseVisual(pivot, "Tapered lower leg", PrimitiveType.Capsule, lower, new Vector3(0.095f, 0.34f, 0.095f), coatLight, horseSurface);
+                AddVisual(pivot, "Rounded dark hoof", PrimitiveType.Sphere, new Vector3(0f, -0.82f, 0.08f), new Vector3(0.20f, 0.105f, 0.25f), dark);
             }
             HorseCartGait gait = horse.gameObject.AddComponent<HorseCartGait>();
             gait.Initialize(legs);
             return gait;
+        }
+
+        private static void BuildRidingTack(Transform horse)
+        {
+            Color blanket = new Color(0.37f, 0.075f, 0.045f);
+            Color leather = new Color(0.13f, 0.065f, 0.038f);
+            Color brass = new Color(0.47f, 0.31f, 0.12f);
+            AddVisual(horse, "Woven saddle blanket", PrimitiveType.Sphere, new Vector3(0f, 1.72f, -0.12f), new Vector3(0.57f, 0.105f, 0.88f), blanket);
+            AddVisual(horse, "Leather saddle", PrimitiveType.Sphere, new Vector3(0f, 1.80f, -0.12f), new Vector3(0.47f, 0.13f, 0.59f), leather);
+            AddVisual(horse, "Padded saddle seat", PrimitiveType.Sphere, new Vector3(0f, 1.89f, -0.12f), new Vector3(0.39f, 0.085f, 0.35f), new Color(0.20f, 0.105f, 0.055f));
+            AddVisual(horse, "Saddle pommel", PrimitiveType.Sphere, new Vector3(0f, 1.93f, 0.18f), new Vector3(0.20f, 0.13f, 0.16f), leather);
+            AddVisual(horse, "Saddle cantle", PrimitiveType.Sphere, new Vector3(0f, 1.92f, -0.42f), new Vector3(0.22f, 0.12f, 0.13f), leather);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                AddBar(horse, "Stirrup leather", new Vector3(side * 0.38f, 1.76f, -0.12f), new Vector3(side * 0.43f, 1.00f, -0.26f), 0.025f, leather);
+                AddBar(horse, "Iron stirrup", new Vector3(side * 0.43f, 1.00f, -0.26f), new Vector3(side * 0.43f, 0.92f, -0.12f), 0.025f, brass);
+                AddBar(horse, "Rein held by rider", new Vector3(side * 0.26f, 2.00f, 1.95f),
+                    new Vector3(side * 0.29f, 2.56f, 0.18f), 0.012f, leather);
+            }
+        }
+
+        private static void AddCurvedBar(Transform parent, string name, Vector3 start, Vector3 control, Vector3 end,
+            int segments, float radius, Color color)
+        {
+            Vector3 previous = start;
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = i / (float)segments;
+                float oneMinus = 1f - t;
+                Vector3 next = oneMinus * oneMinus * start + 2f * oneMinus * t * control + t * t * end;
+                AddBar(parent, name, previous, next, radius, color);
+                previous = next;
+            }
         }
 
         private static GameObject AddHorseVisual(Transform parent, string name, PrimitiveType type, Vector3 position, Vector3 scale, Color color, Material coatMaterial)

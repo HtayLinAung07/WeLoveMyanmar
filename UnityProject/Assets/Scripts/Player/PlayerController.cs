@@ -206,7 +206,7 @@ namespace Eldoria
             verticalVelocity = -2.5f;
         }
 
-        public void SetDriving(bool driving)
+        public void SetDriving(bool driving, bool horseback = false)
         {
             if (driving)
             {
@@ -216,7 +216,12 @@ namespace Eldoria
             }
             IsDriving = driving;
             if (motor != null) motor.enabled = !driving;
-            if (avatar != null) { avatar.SetVisible(true); avatar.SetSeated(driving); }
+            if (avatar != null)
+            {
+                avatar.SetVisible(true);
+                avatar.SetHorseRidingPose(driving && horseback);
+                avatar.SetSeated(driving);
+            }
         }
 
         public void BeginPrayer(Vector3 facingDirection)

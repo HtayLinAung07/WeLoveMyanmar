@@ -918,7 +918,7 @@ namespace Eldoria
             Player.transform.SetParent(seat, false);
             Player.transform.localPosition = vehicle.passengerOnly || horseMount ? Vector3.zero : new Vector3(0f, vehicle.vehicleType == "car" ? -0.8f : 0.05f, 0f);
             Player.transform.localRotation = Quaternion.identity;
-            Player.SetDriving(true);
+            Player.SetDriving(true, horseMount);
         }
 
         public void EndVehicleRide(RideableVehicle vehicle)

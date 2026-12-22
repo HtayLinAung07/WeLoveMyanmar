@@ -396,7 +396,10 @@ namespace Eldoria
             }
             if (!MobileTouchControls.TouchInputAvailable)
             {
-                DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump    [P] pray", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
+                if (game.ActiveVehicle != null && game.ActiveVehicle.IsRidingHorse)
+                    DrawLabel("[W / S] horse walk    [A / D] steer    [HOLD SHIFT] gallop    [E] dismount", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
+                else
+                    DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump    [P] pray", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
                 DrawLabel("[C] sit on a seat / fall if none    [V] stand    [B] climb", new Rect(356, 661, 570, 18), 12, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
                 DrawLabel("[E] interact    [R] bus (5 coins)    [K] horse cart    [LMB] strike    [I] pack    [M] map    [J] journal    [ESC] pause", new Rect(245, 683, 790, 19), 11, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
             }

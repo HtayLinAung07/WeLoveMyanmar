@@ -62,6 +62,7 @@ namespace Eldoria
         private bool seated;
         private bool fallen;
         private bool praying;
+        private bool horseRidingPose;
         public bool IsSeated { get { return seated || fallen; } }
         public bool IsFallen { get { return fallen; } }
 
@@ -150,6 +151,16 @@ namespace Eldoria
             humanoidAnimator.ResetTrigger("SitDown");
             humanoidAnimator.ResetTrigger("StandUp");
             humanoidAnimator.SetTrigger(value ? "SitDown" : "StandUp");
+        }
+
+        public void SetHorseRidingPose(bool value)
+        {
+            horseRidingPose = value;
+            if (value && humanoidAnimator == null)
+            {
+                if (leftArm != null) leftArm.localRotation = Quaternion.Euler(-62f, 0f, -7f);
+                if (rightArm != null) rightArm.localRotation = Quaternion.Euler(-62f, 0f, 7f);
+            }
         }
 
         public void SetFallen(bool value)
@@ -290,6 +301,12 @@ namespace Eldoria
             if (humanoidAnimator == null) return;
             if (fallen) return;
 
+            if (horseRidingPose && seated)
+            {
+                ApplyHorseReinsPose();
+                return;
+            }
+
             // The humanoid Prayer state plays the user's imported Praying.fbx clip.
             // The simple fallback avatar still uses its procedural prayer pose.
             if (praying) return;
@@ -317,6 +334,49 @@ namespace Eldoria
             }
             if (gesture == 1 && humanoidRightHand != null)
                 humanoidRightHand.localRotation = humanoidRightHand.localRotation * Quaternion.Euler(0f, 0f, wave * 0.5f * fade);
+        }
+
+        private void ApplyHorseReinsPose()
+        {
+            // The reins run from the horse's bit to these two forward hand anchors.
+            // Solve the arms after the animation controller so both hands stay on them
+            // while the rider and seat move together.
+            Vector3 leftTarget = transform.TransformPoint(new Vector3(-0.29f, 0.88f, 0.34f));
+            Vector3 rightTarget = transform.TransformPoint(new Vector3(0.29f, 0.88f, 0.34f));
+            PoseArmTo(humanoidLeftUpperArm, humanoidLeftLowerArm, humanoidLeftHand, leftTarget, -1f);
+            PoseArmTo(humanoidRightUpperArm, humanoidRightLowerArm, humanoidRightHand, rightTarget, 1f);
+        }
+
+        private void PoseArmTo(Transform upper, Transform lower, Transform hand, Vector3 target, float side)
+        {
+            if (upper == null || lower == null || hand == null) return;
+            Vector3 shoulder = upper.position;
+            float upperLength = Vector3.Distance(shoulder, lower.position);
+            float lowerLength = Vector3.Distance(lower.position, hand.position);
+            if (upperLength < 0.02f || lowerLength < 0.02f) return;
+
+            Vector3 toTarget = target - shoulder;
+            float distance = Mathf.Clamp(toTarget.magnitude, Mathf.Abs(upperLength - lowerLength) + 0.005f,
+                upperLength + lowerLength - 0.005f);
+            Vector3 direction = toTarget.sqrMagnitude > 0.0001f ? toTarget.normalized : transform.forward;
+            Vector3 preferredElbow = transform.right * side * 0.85f + Vector3.down * 0.25f - transform.forward * 0.35f;
+            Vector3 bend = preferredElbow - direction * Vector3.Dot(preferredElbow, direction);
+            if (bend.sqrMagnitude < 0.001f) bend = Vector3.Cross(direction, transform.up);
+            bend.Normalize();
+
+            float along = (upperLength * upperLength + distance * distance - lowerLength * lowerLength) / (2f * distance);
+            float outward = Mathf.Sqrt(Mathf.Max(0f, upperLength * upperLength - along * along));
+            Vector3 elbowTarget = shoulder + direction * along + bend * outward;
+            Quaternion upperDelta = Quaternion.FromToRotation(lower.position - shoulder, elbowTarget - shoulder);
+            upper.rotation = upperDelta * upper.rotation;
+
+            Vector3 lowerToHand = hand.position - lower.position;
+            Vector3 lowerToTarget = target - lower.position;
+            if (lowerToHand.sqrMagnitude > 0.0001f && lowerToTarget.sqrMagnitude > 0.0001f)
+            {
+                Quaternion lowerDelta = Quaternion.FromToRotation(lowerToHand, lowerToTarget);
+                lower.rotation = lowerDelta * lower.rotation;
+            }
         }
 
         private void AnimateHumanoidIdle()
