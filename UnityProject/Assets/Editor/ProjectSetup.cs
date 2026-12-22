@@ -94,6 +94,7 @@ namespace Eldoria.Editor
         public static void BuildWindows()
         {
             GenerateIfMissing();
+            MixamoAssetSetup.SetupMixamoCharacter();
             // Keep the new transit build isolated from a running Eldoria.exe and its
             // loaded data files. Unity's player data directory follows the exe name.
             string output = Path.GetFullPath("Builds/Windows/Eldoria_Bagan.exe");
@@ -126,6 +127,7 @@ namespace Eldoria.Editor
                 throw new System.Exception("Could not switch the active build target to Web. Open Build Profiles and select Web, then retry.");
 
             GenerateIfMissing();
+            MixamoAssetSetup.SetupMixamoCharacter();
             PlayerSettings.companyName = "Eldoria Studio";
             PlayerSettings.productName = "Eldoria: The Verdant Reach";
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };

@@ -43,7 +43,7 @@ namespace Eldoria
 
         public enum Action
         {
-            Jump, Run, Attack, Interact, RideBus, Climb, Sit, Stand, Pause,
+            Jump, Run, Attack, Interact, RideBus, RideCart, Pray, Climb, Sit, Stand, Pause,
             Inventory, Map, Journal, ZoomIn, ZoomOut
         }
 
@@ -53,7 +53,8 @@ namespace Eldoria
         {
             Action.Inventory, Action.Map, Action.Journal,
             Action.Sit, Action.Stand, Action.Pause,
-            Action.Interact, Action.RideBus, Action.Climb,
+            Action.Interact, Action.RideBus, Action.RideCart,
+            Action.Pray, Action.Climb,
             Action.Jump, Action.Run, Action.Attack,
             Action.ZoomIn, Action.ZoomOut
         };
@@ -62,7 +63,8 @@ namespace Eldoria
         {
             "Bag  I", "Map  M", "Journal  J",
             "Sit / Fall  C", "Stand  V", "Pause  Esc",
-            "Talk / Exit  E", "Bus  R", "Climb  B",
+            "Talk / Exit  E", "Bus  R", "Cart  K",
+            "Pray  P", "Climb  B",
             "Jump  Space", "Run  Shift", "Attack",
             "Zoom +", "Zoom −"
         };

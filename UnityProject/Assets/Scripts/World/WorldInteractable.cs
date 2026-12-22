@@ -4,7 +4,7 @@ namespace Eldoria
 {
     public sealed class WorldInteractable : MonoBehaviour
     {
-        public enum InteractionKind { Guide, Pickup, Sign, Door, Shop, Garage, BusStop, BusVehicle, Vehicle, Pray }
+        public enum InteractionKind { Guide, Pickup, Sign, Door, Shop, Garage, HorseStable, BusStop, BusVehicle, Vehicle, Pray }
         public InteractionKind kind;
         public string title;
         public string description;
@@ -26,6 +26,7 @@ namespace Eldoria
             }
             else if (kind == InteractionKind.Shop) game.OpenShop(locationId);
             else if (kind == InteractionKind.Garage) game.OpenGarage();
+            else if (kind == InteractionKind.HorseStable) game.OpenHorseRental();
             else if (kind == InteractionKind.BusStop) game.InteractWithBusStop(stopIndex);
             else if (kind == InteractionKind.BusVehicle)
             {

@@ -79,14 +79,17 @@ namespace Eldoria
                     if (game.HasActiveBusJourney) game.TryExitBusAtStop();
                     else if (game.ActiveVehicle != null) game.ActiveVehicle.Exit();
                 }
-                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance + 1.3f);
                 return;
+            }
+            if (Input.GetKeyDown(KeyCode.P) || (touch != null && touch.Consume(MobileTouchControls.Action.Pray)))
+            {
+                BeginPrayer(transform.forward);
+                if (prayerRemaining > 0f) game.ShowNotice("You pause for a respectful prayer. Press E or V to rise.", 5.5f);
             }
             if (prayerRemaining > 0f)
             {
                 prayerRemaining -= Time.deltaTime;
                 avatar.Animate(0f, false);
-                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
                 bool rise = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.V) ||
                     (touch != null && (touch.Consume(MobileTouchControls.Action.Interact) || touch.Consume(MobileTouchControls.Action.Stand)));
                 if (prayerRemaining <= 0f || rise) EndPrayer();
@@ -117,13 +120,11 @@ namespace Eldoria
                         transform.SetPositionAndRotation(fallTargetPosition, fallTargetRotation);
                 }
                 avatar.Animate(0f, false);
-                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
                 return;
             }
             if (avatar.IsSeated)
             {
                 avatar.Animate(0f, false);
-                if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
                 return;
             }
             if (Input.GetKeyDown(KeyCode.B) || (touch != null && touch.Consume(MobileTouchControls.Action.Climb)))
@@ -172,7 +173,6 @@ namespace Eldoria
             }
             avatar.Animate(moving ? speed : 0f, running);
 
-            if (viewCamera != null) UpdateCamera(yaw, pitch, cameraDistance);
             attackCooldown -= Time.deltaTime;
             if (Input.GetKeyDown(KeyCode.E) || (touch != null && touch.Consume(MobileTouchControls.Action.Interact)))
             {
@@ -190,7 +190,7 @@ namespace Eldoria
         private void LateUpdate()
         {
             if (game == null || !game.CanControl || viewCamera == null) return;
-            UpdateCamera(yaw, pitch, cameraDistance);
+            UpdateCamera(yaw, pitch, cameraDistance + (IsDriving ? 1.3f : 0f));
         }
 
         public void EnsureGroundContact()
@@ -221,7 +221,7 @@ namespace Eldoria
 
         public void BeginPrayer(Vector3 facingDirection)
         {
-            if (prayerRemaining > 0f || avatar == null) return;
+            if (prayerRemaining > 0f || avatar == null || IsDriving || avatar.IsSeated) return;
             facingDirection.y = 0f;
             if (facingDirection.sqrMagnitude > 0.001f)
             {
@@ -316,7 +316,7 @@ namespace Eldoria
             Vector3 direction = wanted - focus;
             if (Physics.SphereCast(focus, 0.22f, direction.normalized, out RaycastHit hit, direction.magnitude, ~0, QueryTriggerInteraction.Ignore))
                 wanted = focus + direction.normalized * Mathf.Max(0.8f, hit.distance - 0.18f);
-            viewCamera.transform.position = Vector3.SmoothDamp(viewCamera.transform.position, wanted, ref cameraVelocity, 0.045f);
+            viewCamera.transform.position = Vector3.SmoothDamp(viewCamera.transform.position, wanted, ref cameraVelocity, 0.065f, Mathf.Infinity, Time.unscaledDeltaTime);
             viewCamera.transform.rotation = rotation;
         }
 

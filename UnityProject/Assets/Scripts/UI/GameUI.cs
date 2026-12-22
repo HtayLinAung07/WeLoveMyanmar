@@ -5,7 +5,7 @@ namespace Eldoria
 {
     public sealed class GameUI : MonoBehaviour
     {
-        public enum Page { Home, Login, Register, ForgotPassword, Customize, World, Pause, Inventory, Map, Journal, Settings, Dialog, Shop, Garage, Transit, BusFare, BusDestination, BusRide }
+        public enum Page { Home, Login, Register, ForgotPassword, Customize, World, Pause, Inventory, Map, Journal, Settings, Dialog, Shop, Garage, HorseRental, Transit, BusFare, BusDestination, BusRide }
         public Page CurrentPage { get; private set; }
 
         private GameBootstrap game;
@@ -17,6 +17,7 @@ namespace Eldoria
         private string formError = string.Empty;
         private string formNotice = string.Empty;
         private string fareError = string.Empty;
+        private string horseRentalError = string.Empty;
         private bool authBusy;
         private int skin;
         private int hairstyle;
@@ -134,6 +135,7 @@ namespace Eldoria
                     case Page.Dialog: DrawDialog(); break;
                     case Page.Shop: DrawShop(); break;
                     case Page.Garage: DrawGarage(); break;
+                    case Page.HorseRental: DrawHorseRental(); break;
                     case Page.Transit: DrawTransit(); break;
                     case Page.BusFare: DrawBusFare(); break;
                     case Page.BusDestination: DrawBusDestination(); break;
@@ -394,9 +396,9 @@ namespace Eldoria
             }
             if (!MobileTouchControls.TouchInputAvailable)
             {
-                DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
+                DrawLabel("[WASD] move    [SHIFT] run    [SPACE] jump    [P] pray", new Rect(356, 641, 570, 20), 13, Ink, FontStyle.Bold, TextAnchor.MiddleCenter);
                 DrawLabel("[C] sit on a seat / fall if none    [V] stand    [B] climb", new Rect(356, 661, 570, 18), 12, Gold, FontStyle.Bold, TextAnchor.MiddleCenter);
-                DrawLabel("[E] interact    [R] bus (5 coins)    [LMB] strike    [I] pack    [M] map    [J] journal    [ESC] pause", new Rect(280, 683, 720, 19), 11, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
+                DrawLabel("[E] interact    [R] bus (5 coins)    [K] horse cart    [LMB] strike    [I] pack    [M] map    [J] journal    [ESC] pause", new Rect(245, 683, 790, 19), 11, Muted, FontStyle.Normal, TextAnchor.MiddleCenter);
             }
 
             if (game.Save.questAccepted && !game.Save.questCompleted)
@@ -656,6 +658,36 @@ namespace Eldoria
                 DrawLabel(vehicle.displayName+"  —  "+state,new Rect(370,510+i*23,540,22),12,Muted);
             }
             if(DrawButton("Close",new Rect(500,596,280,42))) SetPage(Page.World);
+        }
+
+        private void DrawHorseRental()
+        {
+            DrawPanel(new Rect(245,72,790,576));
+            DrawLabel("NYAUNG U HORSE STABLE",new Rect(285,96,710,40),27,Gold,FontStyle.Bold,TextAnchor.MiddleCenter);
+            DrawLabel("Choose a horse to rent for 30 minutes. Payment uses coins.",new Rect(300,139,680,26),15,Muted,FontStyle.Normal,TextAnchor.MiddleCenter);
+            DrawLabel("COIN BALANCE  " + game.Save.coins,new Rect(335,174,610,25),14,Gold,FontStyle.Bold,TextAnchor.MiddleCenter);
+            string[] names = { "Chestnut trail horse", "Dark bay riding horse", "Pinto riding horse" };
+            string[] notes = { "Calm pace • warm chestnut coat", "Steady pace • dark bay coat", "Quick pace • white and dark coat" };
+            Color[] coats = { new Color(0.57f,0.25f,0.11f), new Color(0.16f,0.105f,0.075f), new Color(0.78f,0.73f,0.61f) };
+            for (int i = 0; i < 3; i++)
+            {
+                int price = i + 1;
+                Rect row = new Rect(315,211 + i * 102,650,86);
+                DrawRect(row,new Color(0.10f,0.16f,0.15f,0.96f));
+                DrawRect(new Rect(row.x + 12,row.y + 12,62,62),coats[i]);
+                DrawLabel((i + 1).ToString("00"),new Rect(row.x + 13,row.y + 18,60,48),21,Ink,FontStyle.Bold,TextAnchor.MiddleCenter);
+                DrawLabel(names[i],new Rect(row.x + 90,row.y + 9,300,31),17,Ink,FontStyle.Bold);
+                DrawLabel(notes[i],new Rect(row.x + 90,row.y + 42,330,29),13,Muted);
+                if (DrawButton("Rent  •  " + price + (price == 1 ? " coin" : " coins"),new Rect(row.x + 444,row.y + 20,190,46)))
+                {
+                    horseRentalError = string.Empty;
+                    if (!game.RentHorse(i) && game.Save.coins < price) horseRentalError = "Not enough coins.";
+                }
+            }
+            if (!string.IsNullOrEmpty(horseRentalError))
+                DrawLabel(horseRentalError,new Rect(350,522,580,28),15,new Color(1f,0.43f,0.35f),FontStyle.Bold,TextAnchor.MiddleCenter);
+            DrawLabel("Your rental is charged once and saved with your coin balance.",new Rect(330,554,620,26),12,Muted,FontStyle.Normal,TextAnchor.MiddleCenter);
+            if (DrawButton("Back to world",new Rect(500,592,280,42))) { horseRentalError = string.Empty; SetPage(Page.World); }
         }
 
         private void DrawTransit()

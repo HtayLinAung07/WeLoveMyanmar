@@ -83,6 +83,7 @@ namespace Eldoria
                 }
             }
             if (Input.GetKeyDown(KeyCode.R) || (TouchControls != null && TouchControls.Consume(MobileTouchControls.Action.RideBus))) HandleBusShortcut();
+            if (Input.GetKeyDown(KeyCode.K) || (TouchControls != null && TouchControls.Consume(MobileTouchControls.Action.RideCart))) HandleCartShortcut();
             if (UI.CurrentPage == GameUI.Page.World)
             {
                 if (Input.GetKeyDown(KeyCode.Escape) || (TouchControls != null && TouchControls.Consume(MobileTouchControls.Action.Pause))) UI.SetPage(GameUI.Page.Pause);
@@ -346,6 +347,62 @@ namespace Eldoria
 
         public void OpenShop(string shopId) { CurrentShopId = shopId ?? "market"; UI.SetPage(GameUI.Page.Shop); }
         public void OpenGarage() { UI.SetPage(GameUI.Page.Garage); }
+        public void OpenHorseRental() { UI.SetPage(GameUI.Page.HorseRental); }
+
+        public bool RentHorse(int style)
+        {
+            if (Save == null || Player == null || worldRoot == null || ActiveVehicle != null) return false;
+            style = Mathf.Clamp(style, 0, 2);
+            int[] prices = { 1, 2, 3 };
+            string[] names = { "Bagan chestnut horse", "Bagan dark bay horse", "Bagan pinto horse" };
+            int price = prices[style];
+            if (Save.coins < price)
+            {
+                ShowNotice("Not enough coins.");
+                return false;
+            }
+
+            string id = "rental_horse_" + Guid.NewGuid().ToString("N");
+            VehicleRecord record = new VehicleRecord
+            {
+                vehicleId = id,
+                vehicleType = "riding_horse_" + style,
+                displayName = names[style],
+                rented = true,
+                rentalExpiryUtcTicks = DateTime.UtcNow.AddMinutes(30).Ticks
+            };
+            Save.SetCoinBalance(Save.coins - price);
+            if (Save.coinTransactions == null) Save.coinTransactions = new List<CoinTransaction>();
+            Save.coinTransactions.Insert(0, new CoinTransaction
+            {
+                transactionId = "horse:" + id,
+                description = "30 minute horse rental: " + names[style],
+                utcTicks = DateTime.UtcNow.Ticks,
+                amount = -price,
+                balanceAfter = Save.coins
+            });
+            if (Save.coinTransactions.Count > 40) Save.coinTransactions.RemoveRange(40, Save.coinTransactions.Count - 40);
+
+            Vector3 spawn = Player.transform.position + Player.transform.forward * 3.3f;
+            spawn.y = GameWorldGenerator.GroundHeight(spawn.x, spawn.z) + 0.02f;
+            if (Save.vehicles == null) Save.vehicles = new List<VehicleRecord>();
+            Save.vehicles.Add(record);
+            RideableVehicle horse = WorldVehicleFactory.Spawn(this, worldRoot.transform, record, spawn);
+            if (horse == null)
+            {
+                Save.SetCoinBalance(Save.coins + price);
+                Save.vehicles.Remove(record);
+                Save.coinTransactions.RemoveAt(0);
+                ShowNotice("The stable could not prepare that horse. No coins were charged.");
+                return false;
+            }
+            spawnedVehicles[id] = horse;
+            SaveProgress();
+            UI.SetPage(GameUI.Page.World);
+            ShowNotice(names[style] + " rented for " + price + (price == 1 ? " coin." : " coins."));
+            horse.Enter();
+            return true;
+        }
         public void OpenTransit(int stopIndex)
         {
             if (HasActiveBusJourney) { OpenBusDestinationSelection(); return; }
@@ -414,6 +471,35 @@ namespace Eldoria
                     OpenBusDestinationSelection();
                     break;
             }
+        }
+
+        private void HandleCartShortcut()
+        {
+            if (!CanControl || Player == null) return;
+            if (ActiveVehicle != null && ActiveVehicle.vehicleType == "horse_cart")
+            {
+                ActiveVehicle.Exit();
+                return;
+            }
+            if (ActiveBus != null || ActiveVehicle != null)
+            {
+                ShowNotice("Exit your current ride before boarding a horse cart.");
+                return;
+            }
+            Collider[] hits = Physics.OverlapSphere(Player.transform.position, 7f, ~0, QueryTriggerInteraction.Collide);
+            RideableVehicle closest = null;
+            float best = 7f;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                RideableVehicle candidate = hits[i].GetComponentInParent<RideableVehicle>();
+                if (candidate == null || candidate.vehicleType != "horse_cart") continue;
+                float distance = Vector3.Distance(Player.transform.position, candidate.transform.position);
+                if (distance >= best) continue;
+                closest = candidate;
+                best = distance;
+            }
+            if (closest != null) closest.Enter();
+            else ShowNotice("Move close to a Bagan horse cart, then tap Cart to ride.");
         }
 
         private void TryBoardBusWithShortcut()
@@ -827,9 +913,10 @@ namespace Eldoria
         {
             if (Player == null || vehicle == null) return;
             ActiveVehicle = vehicle;
-            Transform seat = vehicle.passengerOnly && vehicle.passengerSeat != null ? vehicle.passengerSeat : vehicle.transform;
+            bool horseMount = vehicle.vehicleType.StartsWith("riding_horse_");
+            Transform seat = (vehicle.passengerOnly || horseMount) && vehicle.passengerSeat != null ? vehicle.passengerSeat : vehicle.transform;
             Player.transform.SetParent(seat, false);
-            Player.transform.localPosition = vehicle.passengerOnly ? Vector3.zero : new Vector3(0f, vehicle.vehicleType == "car" ? -0.8f : 0.05f, 0f);
+            Player.transform.localPosition = vehicle.passengerOnly || horseMount ? Vector3.zero : new Vector3(0f, vehicle.vehicleType == "car" ? -0.8f : 0.05f, 0f);
             Player.transform.localRotation = Quaternion.identity;
             Player.SetDriving(true);
         }

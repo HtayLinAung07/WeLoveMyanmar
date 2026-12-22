@@ -173,6 +173,7 @@ namespace Eldoria
         {
             praying = value;
             if (value) seated = false;
+            if (humanoidAnimator != null) humanoidAnimator.SetBool("Praying", value);
         }
 
         public void PlayClimb()
@@ -289,20 +290,9 @@ namespace Eldoria
             if (humanoidAnimator == null) return;
             if (fallen) return;
 
-            if (praying)
-            {
-                float breath = Mathf.Sin(phase * 1.25f) * 1.2f;
-                if (humanoidSpine != null) humanoidSpine.localRotation = spineRestRotation * Quaternion.Euler(7f + breath, 0f, 0f);
-                if (humanoidChest != null) humanoidChest.localRotation = chestRestRotation * Quaternion.Euler(8f + breath, 0f, 0f);
-                if (humanoidHead != null) humanoidHead.localRotation = headRestRotation * Quaternion.Euler(13f + breath, 0f, 0f);
-                if (humanoidLeftUpperArm != null) humanoidLeftUpperArm.localRotation = leftUpperArmRestRotation * Quaternion.Euler(-24f, 0f, -48f);
-                if (humanoidRightUpperArm != null) humanoidRightUpperArm.localRotation = rightUpperArmRestRotation * Quaternion.Euler(-24f, 0f, 48f);
-                if (humanoidLeftLowerArm != null) humanoidLeftLowerArm.localRotation = leftLowerArmRestRotation * Quaternion.Euler(-8f, 0f, -62f);
-                if (humanoidRightLowerArm != null) humanoidRightLowerArm.localRotation = rightLowerArmRestRotation * Quaternion.Euler(-8f, 0f, 62f);
-                if (humanoidLeftHand != null) humanoidLeftHand.localRotation = leftHandRestRotation * Quaternion.Euler(0f, 0f, -8f);
-                if (humanoidRightHand != null) humanoidRightHand.localRotation = rightHandRestRotation * Quaternion.Euler(0f, 0f, 8f);
-                return;
-            }
+            // The humanoid Prayer state plays the user's imported Praying.fbx clip.
+            // The simple fallback avatar still uses its procedural prayer pose.
+            if (praying) return;
 
             if (!seated && !humanoidAnimator.IsInTransition(0) && humanoidAnimator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
                 AnimateHumanoidIdle();

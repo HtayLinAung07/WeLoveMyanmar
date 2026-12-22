@@ -1236,6 +1236,7 @@ namespace Eldoria
             GameObject garagePrompt=new GameObject("Open vehicle showroom"); garagePrompt.transform.SetParent(garage.transform,false); garagePrompt.transform.localPosition=new Vector3(0f,0.8f,3f);
             SphereCollider garageRange=garagePrompt.AddComponent<SphereCollider>(); garageRange.isTrigger=true; garageRange.radius=2f;
             WorldInteractable garageAction=garagePrompt.AddComponent<WorldInteractable>(); garageAction.kind=WorldInteractable.InteractionKind.Garage; garageAction.title="Vehicle showroom";
+            CreateHorseStable(root, new Vector3(-46f, Height(-46f,-21f), -21f));
 
             for (int i=0;i<3;i++)
             {
@@ -1333,6 +1334,47 @@ namespace Eldoria
             SphereCollider boardingRange=bus.AddComponent<SphereCollider>(); boardingRange.isTrigger=true; boardingRange.center=new Vector3(1.65f,0.85f,0.83f); boardingRange.radius=2.1f;
             WorldInteractable boardingAction=bus.AddComponent<WorldInteractable>(); boardingAction.kind=WorldInteractable.InteractionKind.BusVehicle; boardingAction.title="Bagan route A shuttle"; boardingAction.description="Board when the doors open";
             BusRouteVehicle routeBus=bus.AddComponent<BusRouteVehicle>(); routeBus.passengerSeat=passengerSeat.transform;
+        }
+
+        private static void CreateHorseStable(Transform parent, Vector3 position)
+        {
+            GameObject stable = new GameObject("Nyaung U Horse Stable • chestnut, dark bay and pinto rentals");
+            stable.transform.SetParent(parent, false);
+            stable.transform.position = position;
+            Color timber = new Color(0.30f,0.18f,0.10f);
+            Color rail = new Color(0.43f,0.28f,0.15f);
+            Color thatch = new Color(0.47f,0.34f,0.19f);
+            Primitive(stable.transform,"Packed earth horse paddock",PrimitiveType.Cube,new Vector3(0f,-0.05f,0f),new Vector3(13f,0.10f,12f),new Color(0.48f,0.39f,0.25f),true);
+            for (int side=-1;side<=1;side+=2)
+            {
+                for (int post=-2;post<=2;post++)
+                    Primitive(stable.transform,"Paddock fence post",PrimitiveType.Cylinder,new Vector3(side*6.1f,0.68f,post*2.45f),new Vector3(0.17f,0.72f,0.17f),timber,true);
+                for (int railIndex=0;railIndex<2;railIndex++)
+                    Primitive(stable.transform,"Split timber paddock rail",PrimitiveType.Cube,new Vector3(side*6.1f,0.42f+railIndex*0.53f,0f),new Vector3(0.14f,0.12f,10.0f),rail,true);
+            }
+            for (int post=-2;post<=2;post++)
+                Primitive(stable.transform,"Rear paddock fence post",PrimitiveType.Cylinder,new Vector3(post*2.45f,0.68f,-5.0f),new Vector3(0.17f,0.72f,0.17f),timber,true);
+            for (int railIndex=0;railIndex<2;railIndex++)
+                Primitive(stable.transform,"Rear paddock rail",PrimitiveType.Cube,new Vector3(0f,0.42f+railIndex*0.53f,-5.0f),new Vector3(10.0f,0.12f,0.14f),rail,true);
+            Primitive(stable.transform,"Stable shelter roof",PrimitiveType.Cube,new Vector3(0f,3.25f,-3.6f),new Vector3(9.0f,0.28f,3.2f),thatch,true);
+            Primitive(stable.transform,"Stable ridge cap",PrimitiveType.Cube,new Vector3(0f,3.48f,-3.6f),new Vector3(9.2f,0.16f,0.30f),timber,false);
+            for (int stall=-1;stall<=1;stall++)
+            {
+                float x=stall*3.0f;
+                Primitive(stable.transform,"Stable timber post",PrimitiveType.Cylinder,new Vector3(x-1.42f,1.40f,-3.8f),new Vector3(0.15f,1.45f,0.15f),timber,true);
+                Primitive(stable.transform,"Stable timber post",PrimitiveType.Cylinder,new Vector3(x+1.42f,1.40f,-3.8f),new Vector3(0.15f,1.45f,0.15f),timber,true);
+                if (stall < 1)
+                    Primitive(stable.transform,"Stall divider",PrimitiveType.Cube,new Vector3(x+1.5f,0.76f,-2.8f),new Vector3(0.12f,1.48f,2.15f),rail,true);
+                WorldVehicleFactory.CreateHorsePreview(stable.transform,new Vector3(x,0.02f,-1.65f),stall+1);
+            }
+            Primitive(stable.transform,"Stable rental sign",PrimitiveType.Cube,new Vector3(0f,2.35f,5.55f),new Vector3(5.0f,1.15f,0.20f),new Color(0.27f,0.15f,0.08f),true);
+            Primitive(stable.transform,"Sign top gold rule",PrimitiveType.Cube,new Vector3(0f,2.87f,5.67f),new Vector3(4.6f,0.045f,0.035f),new Color(0.82f,0.61f,0.26f),false);
+            GameObject prompt = new GameObject("Choose a horse • 1, 2 or 3 coins");
+            prompt.transform.SetParent(stable.transform,false);
+            prompt.transform.localPosition=new Vector3(0f,0.8f,5.45f);
+            SphereCollider range=prompt.AddComponent<SphereCollider>(); range.isTrigger=true; range.radius=2.3f;
+            WorldInteractable action=prompt.AddComponent<WorldInteractable>(); action.kind=WorldInteractable.InteractionKind.HorseStable; action.title="Nyaung U Horse Stable";
+            action.description="Choose a chestnut, dark bay or pinto horse for 1, 2 or 3 coins.";
         }
 
         private static void AddBusCollider(Transform parent, Vector3 center, Vector3 size)

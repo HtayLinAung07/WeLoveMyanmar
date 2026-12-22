@@ -55,6 +55,7 @@ namespace Eldoria
                 new WorldMapLocation("market", "Nyaung U Bazaar", "Shop", new Vector3(-19f, GameWorldGenerator.Height(-19f, 4f), 4f)),
                 new WorldMapLocation("cafe", "Ayeyarwady Teahouse", "Café", new Vector3(22f, GameWorldGenerator.Height(22f, 13f), 13f)),
                 new WorldMapLocation("garage", "Nyaung U Carriage Yard", "Horse carts", new Vector3(-30f, GameWorldGenerator.Height(-30f, -25f), -25f)),
+                new WorldMapLocation("horse_stable", "Nyaung U Horse Stable", "Horse rentals", new Vector3(-46f, GameWorldGenerator.Height(-46f, -21f), -21f)),
                 new WorldMapLocation("stop_village", "Nyaung U bus stop", "Bus", BusStop(0)),
                 new WorldMapLocation("trail", "Walk-in Buddha hall", "Landmark", new Vector3(48f, GameWorldGenerator.Height(48f, -46f), -46f)),
                 new WorldMapLocation("stop_mid", "Old Bagan stop", "Bus", BusStop(1)),
@@ -289,6 +290,9 @@ namespace Eldoria
         public bool passengerOnly;
         public Transform passengerSeat;
         private HorseCartRoute horseCartRoute;
+        private HorseCartGait horseGait;
+        private bool horseMount;
+        private int horseStyle;
         private Rigidbody body;
         private float acceleration = 25f;
         private float steering = 3.5f;
@@ -298,19 +302,56 @@ namespace Eldoria
         {
             game = owner; record = vehicle; vehicleType = vehicle.vehicleType;
             passengerOnly = vehicleType == "horse_cart";
+            horseMount = vehicleType.StartsWith("riding_horse_");
             horseCartRoute = GetComponent<HorseCartRoute>();
             body = GetComponent<Rigidbody>();
-            if (vehicleType == "motorcycle") { acceleration = 40f; steering = 2.8f; topSpeed = 28f; }
+            if (horseMount)
+            {
+                int.TryParse(vehicleType.Substring("riding_horse_".Length), out horseStyle);
+                horseStyle = Mathf.Clamp(horseStyle, 0, 2);
+                topSpeed = 5.1f + horseStyle * 0.65f;
+                acceleration = topSpeed * 0.82f;
+                horseGait = GetComponentInChildren<HorseCartGait>();
+            }
+            else if (vehicleType == "motorcycle") { acceleration = 40f; steering = 2.8f; topSpeed = 28f; }
             else if (vehicleType == "car") { acceleration = 55f; steering = 1.8f; topSpeed = 38f; }
             else { acceleration = 18f; steering = 4.5f; topSpeed = 12f; }
         }
 
         private void Update()
         {
-            if (!occupied || game == null || !game.CanControl || body == null || passengerOnly) return;
+            if (!occupied || game == null || !game.CanControl || passengerOnly || (body == null && !horseMount)) return;
             Vector2 touchMove = game.TouchControls != null ? game.TouchControls.MovementInput : Vector2.zero;
             float throttle = Mathf.Clamp(Input.GetAxisRaw("Vertical") + touchMove.y, -1f, 1f);
             float turn = Mathf.Clamp(Input.GetAxisRaw("Horizontal") + touchMove.x, -1f, 1f);
+            if (horseMount)
+            {
+                if (Mathf.Abs(turn) > 0.025f)
+                    transform.Rotate(0f, turn * 86f * Time.deltaTime, 0f, Space.Self);
+                float speed = Mathf.Min(topSpeed, Mathf.Abs(throttle) * acceleration);
+                if (Mathf.Abs(throttle) > 0.02f && speed > 0.1f)
+                {
+                    Vector3 direction = transform.forward * Mathf.Sign(throttle);
+                    float step = speed * Time.deltaTime;
+                    RaycastHit[] hits = Physics.SphereCastAll(transform.position + Vector3.up * 1.0f, 0.42f, direction, step + 0.28f, ~0, QueryTriggerInteraction.Ignore);
+                    bool blocked = false;
+                    for (int i = 0; i < hits.Length; i++)
+                    {
+                        Transform hit = hits[i].transform;
+                        if (hit == transform || hit.IsChildOf(transform) || hit == game.Player.transform || hit.IsChildOf(game.Player.transform)) continue;
+                        blocked = true;
+                        break;
+                    }
+                    if (!blocked)
+                    {
+                        Vector3 position = transform.position + direction * step;
+                        position.y = GameWorldGenerator.GroundHeight(position.x, position.z) + 0.02f;
+                        transform.position = position;
+                    }
+                }
+                if (horseGait != null) horseGait.SetTravelSpeed(throttle * topSpeed);
+                return;
+            }
             Vector3 horizontalVelocity = body.linearVelocity; horizontalVelocity.y = 0f;
             if (horizontalVelocity.magnitude < topSpeed) body.AddForce(transform.forward * throttle * acceleration, ForceMode.Acceleration);
             if (horizontalVelocity.magnitude > 0.35f) body.AddTorque(Vector3.up * turn * steering * Mathf.Clamp01(horizontalVelocity.magnitude / 3f), ForceMode.Acceleration);
@@ -637,7 +678,7 @@ namespace Eldoria
 
     public static class WorldVehicleFactory
     {
-        private static Material horseCoatMaterial;
+        private static readonly Material[] horseCoatVariants = new Material[3];
 
         public static RideableVehicle Spawn(GameBootstrap game, Transform parent, VehicleRecord record, Vector3 position)
         {
@@ -649,6 +690,7 @@ namespace Eldoria
                 record.displayName = "Bagan Burmese horse cart";
             }
             if (record.vehicleType == "horse_cart") return SpawnHorseCart(game, parent, record, position);
+            if (record.vehicleType.StartsWith("riding_horse_")) return SpawnRidingHorse(game, parent, record, position);
 
             bool car = record.vehicleType == "car";
             bool motorcycle = record.vehicleType == "motorcycle";
@@ -723,6 +765,63 @@ namespace Eldoria
             vehicle.passengerSeat = built.passengerSeat;
             vehicle.Initialize(game, record);
             return vehicle;
+        }
+
+        public static void CreateHorsePreview(Transform parent, Vector3 localPosition, int style)
+        {
+            style = Mathf.Clamp(style, 0, 2);
+            GameObject preview = new GameObject(style == 0 ? "Chestnut stable horse" : style == 1 ? "Dark bay stable horse" : "Pinto stable horse");
+            preview.transform.SetParent(parent, false);
+            preview.transform.localPosition = localPosition;
+            Color coat, light, mane;
+            HorseColors(style, out coat, out light, out mane);
+            BuildBayHorse(preview.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero);
+        }
+
+        private static RideableVehicle SpawnRidingHorse(GameBootstrap game, Transform parent, VehicleRecord record, Vector3 position)
+        {
+            int style = 0;
+            int.TryParse(record.vehicleType.Substring("riding_horse_".Length), out style);
+            style = Mathf.Clamp(style, 0, 2);
+            GameObject root = new GameObject(string.IsNullOrEmpty(record.displayName) ? "Rented Bagan riding horse" : record.displayName);
+            root.transform.SetParent(parent, true);
+            root.transform.position = position;
+            SphereCollider interactionRange = root.AddComponent<SphereCollider>();
+            interactionRange.isTrigger = true;
+            interactionRange.center = new Vector3(0f, 1.05f, 0.45f);
+            interactionRange.radius = 2.2f;
+            WorldInteractable action = root.AddComponent<WorldInteractable>();
+            action.kind = WorldInteractable.InteractionKind.Vehicle;
+            action.title = record.displayName;
+            action.description = "Press E or tap Interact to mount";
+
+            Color coat, light, mane;
+            HorseColors(style, out coat, out light, out mane);
+            BuildBayHorse(root.transform, coat, light, mane, new Color(0.19f,0.075f,0.04f), new Color(0.56f,0.36f,0.13f), style, Vector3.zero);
+            Transform seat = new GameObject("Riding saddle seat").transform;
+            seat.SetParent(root.transform, false);
+            seat.localPosition = new Vector3(0f, 1.68f, -0.15f);
+            seat.localRotation = Quaternion.identity;
+            RideableVehicle vehicle = root.AddComponent<RideableVehicle>();
+            vehicle.passengerSeat = seat;
+            vehicle.Initialize(game, record);
+            return vehicle;
+        }
+
+        private static void HorseColors(int style, out Color coat, out Color light, out Color mane)
+        {
+            if (style == 1)
+            {
+                coat = new Color(0.16f,0.10f,0.075f); light = new Color(0.31f,0.20f,0.14f); mane = new Color(0.045f,0.034f,0.029f);
+            }
+            else if (style == 2)
+            {
+                coat = new Color(0.72f,0.67f,0.56f); light = new Color(0.87f,0.81f,0.68f); mane = new Color(0.13f,0.085f,0.067f);
+            }
+            else
+            {
+                coat = new Color(0.49f,0.16f,0.055f); light = new Color(0.67f,0.25f,0.075f); mane = new Color(0.075f,0.037f,0.025f);
+            }
         }
 
         private sealed class HorseCartBuild
@@ -815,15 +914,16 @@ namespace Eldoria
             return new HorseCartBuild { passengerSeat = passengerSeat, wheels = new[] { leftWheel, rightWheel }, gait = gait };
         }
 
-        private static HorseCartGait BuildBayHorse(Transform root, Color coat, Color coatLight, Color dark, Color harness, Color brass)
+        private static HorseCartGait BuildBayHorse(Transform root, Color coat, Color coatLight, Color dark, Color harness, Color brass, int style = 0, Vector3? localPosition = null)
         {
             Transform horse = new GameObject("Bay horse • Bagan cart harness").transform;
             horse.SetParent(root, false);
-            horse.localPosition = new Vector3(0f, 0f, 2.55f);
-            AddSmoothHorseMesh(horse, "Continuous horse barrel and shoulder", BuildHorseBarrel(), Vector3.zero, HorseCoat());
-            AddSmoothHorseMesh(horse, "Muscular sloped horse neck", BuildHorseNeck(), Vector3.zero, HorseCoat());
-            AddHorseVisual(horse, "Throat", PrimitiveType.Sphere, new Vector3(0f, 1.75f, 1.42f), new Vector3(0.34f, 0.43f, 0.43f), coat, HorseCoat());
-            AddHorseVisual(horse, "Horse poll", PrimitiveType.Sphere, new Vector3(0f, 2.24f, 1.55f), new Vector3(0.38f, 0.40f, 0.43f), coatLight, HorseCoat());
+            horse.localPosition = localPosition ?? new Vector3(0f, 0f, 2.55f);
+            Material horseSurface = HorseCoat(style);
+            AddSmoothHorseMesh(horse, "Continuous horse barrel and shoulder", BuildHorseBarrel(), Vector3.zero, horseSurface);
+            AddSmoothHorseMesh(horse, "Muscular sloped horse neck", BuildHorseNeck(), Vector3.zero, horseSurface);
+            AddHorseVisual(horse, "Throat", PrimitiveType.Sphere, new Vector3(0f, 1.75f, 1.42f), new Vector3(0.34f, 0.43f, 0.43f), coat, horseSurface);
+            AddHorseVisual(horse, "Horse poll", PrimitiveType.Sphere, new Vector3(0f, 2.24f, 1.55f), new Vector3(0.38f, 0.40f, 0.43f), coatLight, horseSurface);
             AddVisual(horse, "Long bay muzzle", PrimitiveType.Capsule, new Vector3(0f, 2.02f, 1.88f), new Vector3(0.26f, 0.43f, 0.32f), new Color(0.29f, 0.105f, 0.055f)).transform.localRotation = Quaternion.Euler(70f, 0f, 0f);
             AddVisual(horse, "Soft muzzle", PrimitiveType.Sphere, new Vector3(0f, 1.90f, 2.08f), new Vector3(0.27f, 0.20f, 0.23f), new Color(0.25f, 0.095f, 0.07f));
             AddVisual(horse, "Lower jaw", PrimitiveType.Sphere, new Vector3(0f, 1.83f, 1.97f), new Vector3(0.23f, 0.16f, 0.27f), coat);
@@ -832,13 +932,13 @@ namespace Eldoria
                 AddVisual(horse, "Expressive dark eye", PrimitiveType.Sphere, new Vector3(side * 0.292f, 2.22f, 1.65f), new Vector3(0.105f, 0.12f, 0.11f), new Color(0.105f, 0.055f, 0.031f));
                 AddVisual(horse, "Eye catchlight", PrimitiveType.Sphere, new Vector3(side * 0.347f, 2.25f, 1.69f), new Vector3(0.028f, 0.035f, 0.032f), new Color(0.95f, 0.80f, 0.55f));
                 AddVisual(horse, "Nostril", PrimitiveType.Sphere, new Vector3(side * 0.14f, 1.96f, 2.27f), new Vector3(0.06f, 0.055f, 0.045f), dark);
-                AddHorseVisual(horse, "Pointed ear", PrimitiveType.Capsule, new Vector3(side * 0.20f, 2.54f, 1.50f), new Vector3(0.13f, 0.31f, 0.13f), coat, HorseCoat()).transform.localRotation = Quaternion.Euler(-20f, 0f, side * 12f);
+                AddHorseVisual(horse, "Pointed ear", PrimitiveType.Capsule, new Vector3(side * 0.20f, 2.54f, 1.50f), new Vector3(0.13f, 0.31f, 0.13f), coat, horseSurface).transform.localRotation = Quaternion.Euler(-20f, 0f, side * 12f);
                 AddVisual(horse, "Ear inner", PrimitiveType.Cube, new Vector3(side * 0.20f, 2.56f, 1.56f), new Vector3(0.045f, 0.16f, 0.035f), new Color(0.37f, 0.11f, 0.09f));
                 AddBar(horse, "Leather bridle cheek strap", new Vector3(side * 0.34f, 2.37f, 1.48f), new Vector3(side * 0.27f, 1.96f, 2.0f), 0.027f, dark);
                 AddVisual(horse, "Brass harness bell", PrimitiveType.Sphere, new Vector3(side * 0.45f, 1.08f, 1.04f), new Vector3(0.12f, 0.15f, 0.12f), brass);
             }
             // Flowing forelock and mane: layered dark strands follow the neck's crest.
-            AddHorseVisual(horse, "Forelock", PrimitiveType.Sphere, new Vector3(0f, 2.48f, 1.51f), new Vector3(0.36f, 0.18f, 0.39f), dark, HorseCoat());
+            AddHorseVisual(horse, "Forelock", PrimitiveType.Sphere, new Vector3(0f, 2.48f, 1.51f), new Vector3(0.36f, 0.18f, 0.39f), dark, horseSurface);
             for (int strand = 0; strand < 7; strand++)
             {
                 float x = (strand - 3) * 0.065f;
@@ -868,8 +968,8 @@ namespace Eldoria
                 pivot.localPosition = new Vector3((leg % 2 == 0 ? -0.36f : 0.36f), 0.92f, leg < 2 ? 0.73f : -0.56f);
                 legs[leg] = pivot;
                 Vector3 lower = leg < 2 ? new Vector3(0f, -0.38f, 0.07f) : new Vector3(0f, -0.36f, -0.02f);
-                AddHorseVisual(pivot, "Articulated upper cannon", PrimitiveType.Capsule, new Vector3(0f, -0.36f, 0f), new Vector3(0.19f, 0.42f, 0.19f), leg < 2 ? coatLight : coat, HorseCoat());
-                AddHorseVisual(pivot, "Tapered fetlock", PrimitiveType.Capsule, lower, new Vector3(0.13f, 0.35f, 0.13f), coatLight, HorseCoat());
+                AddHorseVisual(pivot, "Articulated upper cannon", PrimitiveType.Capsule, new Vector3(0f, -0.36f, 0f), new Vector3(0.19f, 0.42f, 0.19f), leg < 2 ? coatLight : coat, horseSurface);
+                AddHorseVisual(pivot, "Tapered fetlock", PrimitiveType.Capsule, lower, new Vector3(0.13f, 0.35f, 0.13f), coatLight, horseSurface);
                 AddVisual(pivot, "Polished hoof", PrimitiveType.Cube, new Vector3(0f, -0.82f, 0.08f), new Vector3(0.24f, 0.18f, 0.28f), dark);
             }
             HorseCartGait gait = horse.gameObject.AddComponent<HorseCartGait>();
@@ -949,13 +1049,17 @@ namespace Eldoria
             return mesh;
         }
 
-        private static Material HorseCoat()
+        private static Material HorseCoat(int style)
         {
-            if (horseCoatMaterial != null) return horseCoatMaterial;
+            style = Mathf.Clamp(style, 0, 2);
+            if (horseCoatVariants[style] != null) return horseCoatVariants[style];
             Texture2D texture = new Texture2D(256, 256, TextureFormat.RGBA32, true);
-            texture.name = "Chestnut coat • fine hair grain";
+            string[] labels = { "Chestnut", "Dark bay", "Pinto" };
+            texture.name = labels[style] + " coat • fine hair grain";
             texture.wrapMode = TextureWrapMode.Repeat;
             texture.filterMode = FilterMode.Trilinear;
+            Color dark = style == 0 ? new Color(0.14f,0.038f,0.018f) : style == 1 ? new Color(0.025f,0.020f,0.018f) : new Color(0.42f,0.38f,0.32f);
+            Color warm = style == 0 ? new Color(0.68f,0.29f,0.11f) : style == 1 ? new Color(0.25f,0.17f,0.12f) : new Color(0.94f,0.89f,0.78f);
             for (int y = 0; y < 256; y++)
             {
                 for (int x = 0; x < 256; x++)
@@ -964,22 +1068,23 @@ namespace Eldoria
                     float grain = Mathf.PerlinNoise(x * 0.19f, y * 0.055f);
                     float hair = Mathf.Sin(y * 2.3f + Mathf.Sin(x * 0.11f) * 1.7f) * 0.025f;
                     float shade = Mathf.Clamp01(0.38f + broad * 0.31f + grain * 0.18f + hair);
-                    Color dark = new Color(0.14f, 0.038f, 0.018f);
-                    Color warm = new Color(0.68f, 0.29f, 0.11f);
                     Color pixel = Color.Lerp(dark, warm, shade);
+                    if (style == 2 && Mathf.PerlinNoise(x * 0.013f + 0.24f, y * 0.018f + 0.61f) > 0.64f)
+                        pixel = Color.Lerp(new Color(0.12f,0.07f,0.055f), new Color(0.27f,0.16f,0.11f), grain);
                     texture.SetPixel(x, y, pixel);
                 }
             }
             texture.Apply(true, true);
             Shader shader = Shader.Find("Standard");
             if (shader == null) shader = Shader.Find("Universal Render Pipeline/Lit");
-            horseCoatMaterial = new Material(shader);
-            horseCoatMaterial.name = "Subtle natural chestnut coat";
-            horseCoatMaterial.color = Color.white;
-            horseCoatMaterial.mainTexture = texture;
-            if (horseCoatMaterial.HasProperty("_Glossiness")) horseCoatMaterial.SetFloat("_Glossiness", 0.17f);
-            if (horseCoatMaterial.HasProperty("_Smoothness")) horseCoatMaterial.SetFloat("_Smoothness", 0.17f);
-            return horseCoatMaterial;
+            Material material = new Material(shader);
+            material.name = "Subtle natural " + labels[style].ToLowerInvariant() + " coat";
+            material.color = Color.white;
+            material.mainTexture = texture;
+            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", 0.17f);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", 0.17f);
+            horseCoatVariants[style] = material;
+            return material;
         }
 
         private static Transform BuildSpokedWheel(Transform root, float side, float z, Color innerWood, Color rimWood, Color inlay, Color rubber)

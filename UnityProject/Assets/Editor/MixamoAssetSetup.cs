@@ -20,7 +20,7 @@ namespace Eldoria.Editor
             "Walking.fbx", "Walking (1).fbx", "Start Walking.fbx", "Stop Walking.fbx",
             "Female Start Walking.fbx", "Female Stop Walking.fbx", "Injured Walking.fbx",
             "Right Strafe Walking.fbx", "Walking With Shopping Bag.fbx",
-            "Walking Left Turn.fbx", "Walking Turn 180.fbx"
+            "Walking Left Turn.fbx", "Walking Turn 180.fbx", "Praying.fbx"
         };
 
         [MenuItem("Eldoria/Inspect Mixamo assets")]
@@ -114,7 +114,7 @@ namespace Eldoria.Editor
             if (clips == null || clips.Length == 0) clips = importer.defaultClipAnimations;
             bool loop = file == "Ascending Stairs.fbx" || file == "Standing W_Briefcase Idle.fbx" || file == "Walking.fbx" || file == "Walking (1).fbx" || file == "Fast Run.fbx" ||
                 file == "Running Backward.fbx" || file == "Sitting Idle.fbx" || file == "Injured Walking.fbx" ||
-                file == "Right Strafe Walking.fbx" || file == "Walking With Shopping Bag.fbx";
+                file == "Right Strafe Walking.fbx" || file == "Walking With Shopping Bag.fbx" || file == "Praying.fbx";
             for (int i = 0; i < clips.Length; i++)
             {
                 clips[i].loopTime = loop;
@@ -142,7 +142,8 @@ namespace Eldoria.Editor
             AnimationClip standUp = LoadClip("Sitting (1).fbx");
             AnimationClip sitIdle = LoadClip("Sitting Idle.fbx");
             AnimationClip standingIdle = LoadClip("Standing W_Briefcase Idle.fbx");
-            if (walk == null || startWalking == null || stopWalking == null || climb == null || run == null || jump == null || sitDown == null || standUp == null || sitIdle == null || standingIdle == null)
+            AnimationClip prayer = LoadClip("Praying.fbx");
+            if (walk == null || startWalking == null || stopWalking == null || climb == null || run == null || jump == null || sitDown == null || standUp == null || sitIdle == null || standingIdle == null || prayer == null)
                 throw new System.Exception("One or more required Mixamo animation clips did not import. Check the Mixamo import log.");
 
             if (AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath) != null)
@@ -155,6 +156,7 @@ namespace Eldoria.Editor
             controller.AddParameter("Climb", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("SitDown", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("StandUp", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Praying", AnimatorControllerParameterType.Bool);
 
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
             AnimatorState idle = machine.AddState("Idle");
@@ -183,6 +185,8 @@ namespace Eldoria.Editor
             seated.motion = sitIdle;
             AnimatorState standEntry = machine.AddState("Stand Up");
             standEntry.motion = standUp;
+            AnimatorState prayerState = machine.AddState("Prayer");
+            prayerState.motion = prayer;
 
             AddCondition(walking.AddTransition(idle), AnimatorConditionMode.Less, 0.08f, "MoveSpeed");
             AddCondition(idle.AddTransition(walkStart), AnimatorConditionMode.Greater, 0.08f, "MoveSpeed");
@@ -218,6 +222,15 @@ namespace Eldoria.Editor
             finishSitting.hasExitTime = false;
             finishSitting.duration = 0.12f;
             finishSitting.AddCondition(AnimatorConditionMode.If, 0f, "StandUp");
+
+            AnimatorStateTransition beginPrayer = machine.AddAnyStateTransition(prayerState);
+            beginPrayer.hasExitTime = false;
+            beginPrayer.duration = 0.18f;
+            beginPrayer.AddCondition(AnimatorConditionMode.If, 0f, "Praying");
+            AnimatorStateTransition finishPrayer = prayerState.AddTransition(idle);
+            finishPrayer.hasExitTime = false;
+            finishPrayer.duration = 0.18f;
+            finishPrayer.AddCondition(AnimatorConditionMode.IfNot, 0f, "Praying");
 
             EditorUtility.SetDirty(controller);
             AssetDatabase.SaveAssets();
