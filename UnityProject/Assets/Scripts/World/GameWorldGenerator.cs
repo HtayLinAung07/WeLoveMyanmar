@@ -138,6 +138,7 @@ namespace Eldoria
             CreateVillage(root.transform, game);
             ScatterTrees(root.transform);
             CreateReferenceVista(root.transform);
+            CreateHotAirBalloons(root.transform);
             ScatterGround(root.transform);
             ScatterPickups(root.transform);
             CreateEnemies(root.transform, game);
