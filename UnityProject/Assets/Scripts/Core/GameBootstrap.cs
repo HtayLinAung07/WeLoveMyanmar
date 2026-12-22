@@ -205,6 +205,7 @@ namespace Eldoria
             Vector3 start = GameWorldGenerator.SpawnPoint;
             Vector3 savedPosition = new Vector3(Save.worldX, Save.worldY, Save.worldZ);
             if (IsValidSavedPosition(savedPosition)) start = savedPosition;
+            start = GameWorldGenerator.ClampToWorldBounds(start);
             // Saved player positions can come from older builds with a raised spawn
             // offset. Re-seat the character root on the generated ground or road.
             if (!Save.busRideActive)
@@ -891,6 +892,11 @@ namespace Eldoria
                     Vector3 garage = new Vector3(-30f + spawnedVehicles.Count * 3.4f, 0f, -16f);
                     position = new Vector3(garage.x, GameWorldGenerator.Height(garage.x, garage.z) + 0.05f, garage.z);
                 }
+                // Older saves can contain a parked horse below today's terrain
+                // height or beyond the generated mesh. Re-seat every ground vehicle
+                // on this build's surface before creating its visual model.
+                position = GameWorldGenerator.ClampToWorldBounds(position);
+                position.y = GameWorldGenerator.GroundHeight(position.x, position.z) + 0.02f;
                 RideableVehicle vehicle = WorldVehicleFactory.Spawn(this, worldRoot.transform, record, position);
                 if (vehicle != null) spawnedVehicles[record.vehicleId] = vehicle;
             }

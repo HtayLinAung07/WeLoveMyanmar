@@ -362,6 +362,7 @@ namespace Eldoria
                     if (!blocked)
                     {
                         Vector3 position = transform.position + direction * step;
+                        position = GameWorldGenerator.ClampToWorldBounds(position);
                         position.y = GameWorldGenerator.GroundHeight(position.x, position.z) + 0.02f;
                         transform.position = position;
                     }
@@ -380,6 +381,13 @@ namespace Eldoria
                 Vector3 flat = new Vector3(velocity.x, 0f, velocity.z);
                 flat = Vector3.MoveTowards(flat, Vector3.zero, (vehicleType == "car" ? 19f : 12f) * Time.deltaTime);
                 body.linearVelocity = new Vector3(flat.x, velocity.y, flat.z);
+            }
+            Vector3 boundedPosition = GameWorldGenerator.ClampToWorldBounds(body.position);
+            if ((boundedPosition - body.position).sqrMagnitude > 0.001f)
+            {
+                boundedPosition.y = GameWorldGenerator.GroundHeight(boundedPosition.x, boundedPosition.z) + 0.02f;
+                body.position = boundedPosition;
+                body.linearVelocity = Vector3.zero;
             }
             if (Input.GetKeyDown(KeyCode.E)) Exit();
         }

@@ -33,6 +33,14 @@ namespace Eldoria
         public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -9f), -9f);
         public const float WorldEdge = 340f;
 
+        public static Vector3 ClampToWorldBounds(Vector3 position)
+        {
+            float safeEdge = WorldEdge - 12f;
+            position.x = Mathf.Clamp(position.x, -safeEdge, safeEdge);
+            position.z = Mathf.Clamp(position.z, -safeEdge, safeEdge);
+            return position;
+        }
+
         public static float Height(float x, float z)
         {
             float broad = Mathf.PerlinNoise((x + 860f) * 0.0032f, (z - 410f) * 0.0032f);

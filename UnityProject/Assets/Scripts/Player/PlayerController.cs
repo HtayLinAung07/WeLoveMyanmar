@@ -197,10 +197,13 @@ namespace Eldoria
         {
             if (motor == null || !motor.enabled || IsDriving || (avatar != null && avatar.IsSeated)) return;
             Vector3 position = transform.position;
+            Vector3 bounded = GameWorldGenerator.ClampToWorldBounds(position);
+            bool outsideWorld = (bounded - position).sqrMagnitude > 0.001f;
+            position = bounded;
             float groundHeight = GameWorldGenerator.GroundHeight(position.x, position.z);
-            if (position.y >= groundHeight) return;
+            if (!outsideWorld && position.y >= groundHeight) return;
             motor.enabled = false;
-            position.y = groundHeight;
+            if (position.y < groundHeight) position.y = groundHeight;
             transform.position = position;
             motor.enabled = true;
             verticalVelocity = -2.5f;
