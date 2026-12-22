@@ -153,6 +153,61 @@ namespace Eldoria
                 }
                 saveVersion = 3;
             }
+            if (saveVersion < 4)
+            {
+                // Older prototypes could save the player beneath large photo-card
+                // trees or inside a cart. Preserve all gameplay progress and move
+                // their first load to the safe Bagan village start point once.
+                if (!busRideActive)
+                {
+                    Vector3 safeStart = GameWorldGenerator.SpawnPoint;
+                    worldX = safeStart.x;
+                    worldY = safeStart.y;
+                    worldZ = safeStart.z;
+                }
+                saveVersion = 4;
+            }
+            if (saveVersion < 5)
+            {
+                // The old center spawn looked straight through the stopped public
+                // horse cart. Move existing players to the clear lane while keeping
+                // their inventory, currency, missions, and paid rides intact.
+                if (!busRideActive)
+                {
+                    Vector3 safeStart = GameWorldGenerator.SpawnPoint;
+                    worldX = safeStart.x;
+                    worldY = safeStart.y;
+                    worldZ = safeStart.z;
+                }
+                saveVersion = 5;
+            }
+            if (saveVersion < 6)
+            {
+                // Earlier terrain builds had an invalid SmoothStep range that could
+                // save enormous negative heights. Re-seat players after the height
+                // curve is repaired, while leaving all other progress untouched.
+                if (!busRideActive)
+                {
+                    Vector3 safeStart = GameWorldGenerator.SpawnPoint;
+                    worldX = safeStart.x;
+                    worldY = safeStart.y;
+                    worldZ = safeStart.z;
+                }
+                saveVersion = 6;
+            }
+            if (saveVersion < 7)
+            {
+                // The corrected Bagan opening now starts farther down the open road,
+                // with the bazaar wall and horse cart clear of the camera.
+                if (!busRideActive)
+                {
+                    Vector3 safeStart = GameWorldGenerator.SpawnPoint;
+                    worldX = safeStart.x;
+                    worldY = safeStart.y;
+                    worldZ = safeStart.z;
+                }
+                saveVersion = 7;
+            }
             if (inventory == null) inventory = new List<InventoryEntry>();
             if (completedMissions == null) completedMissions = new List<string>();
             if (transactions == null) transactions = new List<MoneyTransaction>();

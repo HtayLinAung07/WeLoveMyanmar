@@ -234,6 +234,11 @@ namespace Eldoria
             spawnedVehicles.Clear();
             SpawnOwnedVehicles();
             SpawnPublicHorseCart();
+            if (!Save.busRideActive && IsSpawnBlocked(Player.transform.position, Player.transform))
+            {
+                Player.transform.position = FindClearSpawn(GameWorldGenerator.SpawnPoint, Player.transform);
+                Player.EnsureGroundContact();
+            }
             if (Save.busRideActive && Save.busFarePaid && routeBus != null)
             {
                 AttachPlayerToBus(routeBus);
@@ -256,6 +261,56 @@ namespace Eldoria
                    Mathf.Abs(position.x) < GameWorldGenerator.WorldEdge - 5f &&
                    Mathf.Abs(position.z) < GameWorldGenerator.WorldEdge - 5f &&
                    position.y > -32f && position.y < 120f && position.sqrMagnitude > 20f;
+        }
+
+        private static Vector3 FindClearSpawn(Vector3 origin, Transform ignoreRoot = null)
+        {
+            origin = GameWorldGenerator.ClampToWorldBounds(origin);
+            origin.y = GameWorldGenerator.GroundHeight(origin.x, origin.z);
+            if (!IsSpawnBlocked(origin, ignoreRoot)) return origin;
+
+            // Old saves can leave a character inside a house, tree, or vehicle.
+            // Search around the village spawn until both the body and third-person
+            // camera have clear space before giving control back to the player.
+            for (int ring = 1; ring <= 6; ring++)
+            {
+                float radius = ring * 3.5f;
+                for (int step = 0; step < 16; step++)
+                {
+                    float angle = step * (Mathf.PI * 2f / 16f);
+                    Vector3 candidate = origin + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                    candidate = GameWorldGenerator.ClampToWorldBounds(candidate);
+                    candidate.y = GameWorldGenerator.GroundHeight(candidate.x, candidate.z);
+                    if (!IsSpawnBlocked(candidate, ignoreRoot)) return candidate;
+                }
+            }
+            return origin;
+        }
+
+        private static bool IsSpawnBlocked(Vector3 position, Transform ignoreRoot = null)
+        {
+            Vector3 bottom = position + Vector3.up * 0.66f;
+            Vector3 top = position + Vector3.up * 1.54f;
+            Collider[] bodyHits = Physics.OverlapCapsule(bottom, top, 0.24f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; bodyHits != null && i < bodyHits.Length; i++)
+            {
+                Transform hit = bodyHits[i] != null ? bodyHits[i].transform : null;
+                if (hit != null && (ignoreRoot == null || (hit != ignoreRoot && !hit.IsChildOf(ignoreRoot)))) return true;
+            }
+
+            Quaternion cameraRotation = Quaternion.Euler(6f, 0f, 0f);
+            Vector3 focus = position + Vector3.up * 1.48f;
+            Vector3 cameraPosition = focus - cameraRotation * Vector3.forward * 7.5f + Vector3.up * 0.55f;
+            Vector3 cameraOffset = cameraPosition - focus;
+            float cameraDistance = cameraOffset.magnitude;
+            RaycastHit[] cameraHits = Physics.SphereCastAll(focus, 0.22f, cameraOffset.normalized,
+                cameraDistance - 0.25f, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; cameraHits != null && i < cameraHits.Length; i++)
+            {
+                Transform hit = cameraHits[i].transform;
+                if (hit != null && (ignoreRoot == null || (hit != ignoreRoot && !hit.IsChildOf(ignoreRoot)))) return true;
+            }
+            return false;
         }
 
         public void ReturnToMenu()
@@ -896,6 +951,16 @@ namespace Eldoria
                 // height or beyond the generated mesh. Re-seat every ground vehicle
                 // on this build's surface before creating its visual model.
                 position = GameWorldGenerator.ClampToWorldBounds(position);
+                // A horse can be saved at the exact spot where its rider logged
+                // out. Move nearby restored vehicles back to the stable so they
+                // cannot fill the camera when the traveler returns.
+                if (Player != null && Vector2.Distance(
+                    new Vector2(position.x, position.z),
+                    new Vector2(Player.transform.position.x, Player.transform.position.z)) < 9f)
+                {
+                    Vector3 stablePosition = new Vector3(-38f + spawnedVehicles.Count * 3.6f, 0f, -18f);
+                    position = GameWorldGenerator.ClampToWorldBounds(stablePosition);
+                }
                 position.y = GameWorldGenerator.GroundHeight(position.x, position.z) + 0.02f;
                 RideableVehicle vehicle = WorldVehicleFactory.Spawn(this, worldRoot.transform, record, position);
                 if (vehicle != null) spawnedVehicles[record.vehicleId] = vehicle;

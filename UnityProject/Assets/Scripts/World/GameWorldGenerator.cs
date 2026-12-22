@@ -30,7 +30,9 @@ namespace Eldoria
         public static int MainRoadPointCount { get { return MainRoadNodes.Length; } }
         public static Vector3 MainRoadPoint(int index) { return RoadSurfacePoint(index); }
 
-        public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -9f), -9f);
+        // Start on the open main road with the village and pagoda ahead in view.
+        // This keeps the camera clear of both the bazaar wall and the public cart.
+        public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -30f), -30f);
         public const float WorldEdge = 340f;
         // Gameplay stays inside WorldEdge, while continuous ground continues far
         // past it and rises into the distant hills visible from the play area.
@@ -49,8 +51,8 @@ namespace Eldoria
             float broad = Mathf.PerlinNoise((x + 860f) * 0.0032f, (z - 410f) * 0.0032f);
             float fine = Mathf.PerlinNoise((x - 225f) * 0.015f, (z + 570f) * 0.015f);
             float distance = Mathf.Sqrt(x * x + z * z);
-            float foothills = Mathf.SmoothStep(500f, 780f, distance);
-            float mountainFade = 1f - Mathf.SmoothStep(1030f, 1200f, distance);
+            float foothills = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(500f, 780f, distance));
+            float mountainFade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(1030f, 1200f, distance));
             float mountainShape = Mathf.PerlinNoise((x + 370f) * 0.0018f, (z - 620f) * 0.0018f);
             float mountainDetail = Mathf.PerlinNoise((x - 540f) * 0.006f, (z + 180f) * 0.006f);
             float distantMountains = foothills * mountainFade * (18f + mountainShape * 96f + mountainDetail * 18f);

@@ -11,14 +11,14 @@ namespace Eldoria
         public float runSpeed = 6.2f;
         public float jumpHeight = 1.45f;
         public float gravity = -23f;
-        public float pitch = 9f;
+        public float pitch = 6f;
         public bool IsDriving { get; private set; }
 
         private CharacterController motor;
         private ProceduralAvatar avatar;
         private float verticalVelocity;
         private float yaw;
-        private float cameraDistance = 6.5f;
+        private float cameraDistance = 7.5f;
         private Vector3 cameraVelocity;
         private float attackCooldown;
         private WorldSeat activeSeat;
@@ -40,11 +40,20 @@ namespace Eldoria
             viewCamera = cameraRef;
             if (save != null)
             {
-                pitch = 9f;
+                pitch = 6f;
                 if (new Vector3(save.worldX, save.worldY, save.worldZ).sqrMagnitude > 20f)
                     transform.position = new Vector3(save.worldX, save.worldY, save.worldZ);
             }
             yaw = transform.eulerAngles.y;
+            if (viewCamera != null)
+            {
+                Quaternion initialRotation = Quaternion.Euler(pitch, yaw, 0f);
+                Vector3 focus = transform.position + Vector3.up * 1.48f;
+                viewCamera.transform.SetPositionAndRotation(
+                    focus - initialRotation * Vector3.forward * cameraDistance + Vector3.up * 0.55f,
+                    initialRotation);
+                cameraVelocity = Vector3.zero;
+            }
             avatar = PlayerAvatarFactory.Build(transform, save.skinTone, save.hairStyle, save.outfit, false);
 #if UNITY_WEBGL && !UNITY_EDITOR
             // Keep browser builds playable in embedded and touch browsers that reject
@@ -320,7 +329,7 @@ namespace Eldoria
         {
             Quaternion rotation = Quaternion.Euler(targetPitch, targetYaw, 0f);
             Vector3 focus = transform.position + Vector3.up * 1.48f;
-            Vector3 wanted = focus - rotation * Vector3.forward * distance + Vector3.up * 0.18f;
+            Vector3 wanted = focus - rotation * Vector3.forward * distance + Vector3.up * 0.55f;
             Vector3 direction = wanted - focus;
             if (Physics.SphereCast(focus, 0.22f, direction.normalized, out RaycastHit hit, direction.magnitude, ~0, QueryTriggerInteraction.Ignore))
                 wanted = focus + direction.normalized * Mathf.Max(0.8f, hit.distance - 0.18f);
