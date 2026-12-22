@@ -32,8 +32,8 @@ namespace Eldoria
 
         public static readonly Vector3 SpawnPoint = new Vector3(0f, GroundHeight(0f, -9f), -9f);
         public const float WorldEdge = 340f;
-        // Gameplay stays inside WorldEdge, while the visible ground continues far
-        // past it so the sky panorama cannot show through as a second landscape.
+        // Gameplay stays inside WorldEdge, while continuous ground continues far
+        // past it and rises into the distant hills visible from the play area.
         private const float TerrainEdge = 1200f;
 
         public static Vector3 ClampToWorldBounds(Vector3 position)
@@ -48,9 +48,13 @@ namespace Eldoria
         {
             float broad = Mathf.PerlinNoise((x + 860f) * 0.0032f, (z - 410f) * 0.0032f);
             float fine = Mathf.PerlinNoise((x - 225f) * 0.015f, (z + 570f) * 0.015f);
-            float edge = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z)) / WorldEdge;
-            float farHorizonRise = Mathf.Pow(Mathf.Clamp01((edge - 0.80f) / 0.20f), 1.6f) * 1.8f;
-            return -0.55f + (broad - 0.5f) * 2.7f + (fine - 0.5f) * 0.65f + farHorizonRise;
+            float distance = Mathf.Sqrt(x * x + z * z);
+            float foothills = Mathf.SmoothStep(500f, 780f, distance);
+            float mountainFade = 1f - Mathf.SmoothStep(1030f, 1200f, distance);
+            float mountainShape = Mathf.PerlinNoise((x + 370f) * 0.0018f, (z - 620f) * 0.0018f);
+            float mountainDetail = Mathf.PerlinNoise((x - 540f) * 0.006f, (z + 180f) * 0.006f);
+            float distantMountains = foothills * mountainFade * (18f + mountainShape * 96f + mountainDetail * 18f);
+            return -0.55f + (broad - 0.5f) * 2.7f + (fine - 0.5f) * 0.65f + distantMountains;
         }
 
         /// <summary>Returns the walking surface, including the raised road ribbon.</summary>
@@ -154,9 +158,7 @@ namespace Eldoria
             ScatterPickups(root.transform);
             CreateEnemies(root.transform, game);
             CreateLandmarks(root.transform);
-            // The photographic Bagan panorama already contains the distant hills,
-            // temple plain, sunrise, clouds and balloons. Avoid the old duplicate
-            // low-poly silhouettes that made the horizon look like a cartoon.
+            CreateDistantTempleSkyline(root.transform);
             CreateTransport(root.transform);
             CreatePedestrians(root.transform);
             return root;
@@ -1541,31 +1543,15 @@ namespace Eldoria
             GameObject lightObject = new GameObject("Sun • day and night"); lightObject.transform.SetParent(transform, false);
             lightObject.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
             sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
-            Texture2D panorama = Resources.Load<Texture2D>("Environment/BaganSunriseSkyNoBalloons");
-            if (panorama == null) panorama = Resources.Load<Texture2D>("Environment/BaganSunrisePanorama");
-            Shader panoramicShader = Shader.Find("Skybox/Panoramic");
-            Material savedPanoramaMaterial = Resources.Load<Material>("Environment/BaganPanoramicSky");
-            skyMaterial = panorama != null && savedPanoramaMaterial != null
-                ? new Material(savedPanoramaMaterial)
-                : panorama != null && panoramicShader != null
-                    ? new Material(panoramicShader) { name = "Bagan sunrise photographic panorama" }
-                    : new Material(Shader.Find("Skybox/Procedural"));
-            nightSkyMaterial = new Material(Shader.Find("Skybox/Procedural")) { name = "Night sky" };
-            if (panorama != null && panoramicShader != null)
-            {
-                if (skyMaterial.HasProperty("_MainTex")) skyMaterial.SetTexture("_MainTex", panorama);
-                if (skyMaterial.HasProperty("_Mapping")) skyMaterial.SetFloat("_Mapping", 1f);
-                if (skyMaterial.HasProperty("_ImageType")) skyMaterial.SetFloat("_ImageType", 0f);
-                if (skyMaterial.HasProperty("_Rotation")) skyMaterial.SetFloat("_Rotation", 0f);
-                if (skyMaterial.HasProperty("_Tint")) skyMaterial.SetColor("_Tint", Color.white);
-            }
+            Shader proceduralSky = Shader.Find("Skybox/Procedural");
+            skyMaterial = new Material(proceduralSky) { name = "Continuous procedural Bagan sky" };
+            nightSkyMaterial = new Material(proceduralSky) { name = "Night sky" };
+            ConfigureProceduralSky(skyMaterial);
+            ConfigureProceduralSky(nightSkyMaterial);
             RenderSettings.skybox = skyMaterial;
             RenderSettings.sun = sun;
-            if (nightSkyMaterial.HasProperty("_SunDisk")) nightSkyMaterial.SetFloat("_SunDisk", 2f);
-            if (nightSkyMaterial.HasProperty("_SunSize")) nightSkyMaterial.SetFloat("_SunSize", 0.075f);
-            if (nightSkyMaterial.HasProperty("_AtmosphereThickness")) nightSkyMaterial.SetFloat("_AtmosphereThickness", 1.15f);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.0010f;
+            RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = 0.0012f;
             AudioSource ambience=gameObject.AddComponent<AudioSource>();
             ambience.clip=ProceduralAmbientAudio.CreateWind(); ambience.loop=true; ambience.volume=0.045f; ambience.spatialBlend=0f; ambience.Play();
             if (game != null && game.Save != null) ApplyTimeOfDay();
@@ -1595,6 +1581,15 @@ namespace Eldoria
             if (mode == GameSettings.LightingMode.Night) return 0.75f;
             if (mode == GameSettings.LightingMode.Sunset) return 0.44f;
             return 0.25f;
+        }
+
+        private static void ConfigureProceduralSky(Material material)
+        {
+            if (material == null) return;
+            if (material.HasProperty("_SunDisk")) material.SetFloat("_SunDisk", 2f);
+            if (material.HasProperty("_SunSize")) material.SetFloat("_SunSize", 0.045f);
+            if (material.HasProperty("_SunSizeConvergence")) material.SetFloat("_SunSizeConvergence", 5f);
+            if (material.HasProperty("_AtmosphereThickness")) material.SetFloat("_AtmosphereThickness", 1.2f);
         }
 
         private void UpdateLighting(float time)
@@ -1629,14 +1624,22 @@ namespace Eldoria
             RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.13f, 0.11f, 0.10f), new Color(0.38f, 0.28f, 0.20f), daylight);
             RenderSettings.fogColor = Color.Lerp(new Color(0.10f,0.15f,0.28f), new Color(0.73f,0.65f,0.52f), daylight);
             RenderSettings.fogColor = Color.Lerp(RenderSettings.fogColor, new Color(0.88f, 0.51f, 0.39f), sunset * 0.90f);
-            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_SkyTint")) nightSkyMaterial.SetColor("_SkyTint", skyTint);
-            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_GroundColor"))
-                nightSkyMaterial.SetColor("_GroundColor", Color.Lerp(new Color(0.19f, 0.17f, 0.19f), new Color(0.62f, 0.47f, 0.35f), daylight));
-            if (nightSkyMaterial != null && nightSkyMaterial.HasProperty("_Exposure")) nightSkyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.72f, 1.12f, daylight));
-            if (skyMaterial != null && skyMaterial.HasProperty("_Exposure"))
-                skyMaterial.SetFloat("_Exposure", Mathf.Lerp(0.18f, 1.0f, daylight));
-            if (skyMaterial != null && skyMaterial.HasProperty("_Tint"))
-                skyMaterial.SetColor("_Tint", Color.Lerp(new Color(0.17f, 0.24f, 0.42f), Color.white, daylight));
+            Color skyGround = Color.Lerp(new Color(0.13f, 0.15f, 0.22f), new Color(0.58f, 0.50f, 0.39f), daylight);
+            skyGround = Color.Lerp(skyGround, new Color(0.78f, 0.40f, 0.27f), sunset * 0.82f);
+            UpdateProceduralSky(skyMaterial, skyTint, skyGround, daylight, sunset);
+            UpdateProceduralSky(nightSkyMaterial, skyTint, skyGround, daylight, sunset);
+        }
+
+        private static void UpdateProceduralSky(Material material, Color skyTint, Color groundColor, float daylight, float sunset)
+        {
+            if (material == null) return;
+            if (material.HasProperty("_SkyTint")) material.SetColor("_SkyTint", skyTint);
+            if (material.HasProperty("_GroundColor")) material.SetColor("_GroundColor", groundColor);
+            if (material.HasProperty("_Exposure")) material.SetFloat("_Exposure", Mathf.Lerp(0.62f, 1.15f, daylight));
+            if (material.HasProperty("_AtmosphereThickness")) material.SetFloat("_AtmosphereThickness", Mathf.Lerp(1.2f, 2.0f, sunset));
+            if (material.HasProperty("_SunDisk")) material.SetFloat("_SunDisk", 2f);
+            if (material.HasProperty("_SunSize")) material.SetFloat("_SunSize", Mathf.Lerp(0.035f, 0.055f, sunset));
+            if (material.HasProperty("_SunSizeConvergence")) material.SetFloat("_SunSizeConvergence", 5f);
         }
     }
 

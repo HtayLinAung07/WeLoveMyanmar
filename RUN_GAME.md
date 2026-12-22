@@ -2,7 +2,7 @@
 
 ## Play the public game
 
-Open [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/) in a desktop or mobile browser. Choose **Play as Guest** to enter the world. Each browser saves its own local progress. The Bagan panorama no longer has painted-in balloons; separate 3D balloons travel across the sky. Follow the stone-edged path to the marked Walk-in sunset pagoda to approach and enter the 3D temple.
+Open [welovemyanmar.vercel.app](https://welovemyanmar.vercel.app/) in a desktop or mobile browser. Choose **Play as Guest** to enter the world. Each browser saves its own local progress. The landscape is built as continuous 3D ground with distant 3D hills and temples, under a procedural day/night sky; it no longer uses a landscape photograph behind the playable scene. Separate 3D balloons travel across the sky. Follow the stone-edged path to the marked Walk-in sunset pagoda to approach and enter the 3D temple.
 
 ## Controls
 
