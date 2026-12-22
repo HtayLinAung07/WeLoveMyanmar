@@ -57,6 +57,7 @@ namespace Eldoria
                 new WorldMapLocation("garage", "Nyaung U Carriage Yard", "Horse carts", new Vector3(-30f, GameWorldGenerator.Height(-30f, -25f), -25f)),
                 new WorldMapLocation("horse_stable", "Nyaung U Horse Stable", "Horse rentals", new Vector3(-46f, GameWorldGenerator.Height(-46f, -21f), -21f)),
                 new WorldMapLocation("stop_village", "Nyaung U bus stop", "Bus", BusStop(0)),
+                new WorldMapLocation("road_pagoda", "Walk-in sunset pagoda", "Landmark", new Vector3(-12f, GameWorldGenerator.Height(-12f,22f), 22f)),
                 new WorldMapLocation("trail", "Walk-in Buddha hall", "Landmark", new Vector3(48f, GameWorldGenerator.Height(48f, -46f), -46f)),
                 new WorldMapLocation("stop_mid", "Old Bagan stop", "Bus", BusStop(1)),
                 new WorldMapLocation("temple_plain", "Bagan temple plain", "Landmark", new Vector3(112f, GameWorldGenerator.Height(112f, -274f), -274f)),

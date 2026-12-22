@@ -356,11 +356,12 @@ namespace Eldoria
             // doorway facing back toward the player’s starting view.
             // Keep the hero temple in the opening camera view and close to the
             // village road, like the near-left pagoda in the supplied reference.
-            Vector3 templePosition = new Vector3(-15f, Height(-15f, 26f), 26f);
+            Vector3 templePosition = new Vector3(-12f, Height(-12f, 22f), 22f);
             CreateWalkInShrine(root, templePosition, "Sunset road pagoda • open Buddha sanctuary");
             GameObject heroTemple = root.Find("Sunset road pagoda • open Buddha sanctuary • Walk-in pagoda").gameObject;
             heroTemple.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-            heroTemple.transform.localScale = Vector3.one * 1.18f;
+            heroTemple.transform.localScale = Vector3.one * 1.38f;
+            CreateAccessiblePagodaApproach(root, templePosition);
 
             // The right side of the scene has a Myanmar teak house lifted above the
             // fields, with a stair, veranda, baskets, and a steep thatch roof.
@@ -378,6 +379,47 @@ namespace Eldoria
             CreateVistaTree(root, "Sugar palm • village edge", 52f, 18f, 2.6f, true);
             CreateVistaTree(root, "Sugar palm • fields", 60f, 48f, 2.3f, true);
             CreateVistaTree(root, "Tamarind • village lane", 39f, 2f, 1.7f, false);
+        }
+
+        private static void CreateAccessiblePagodaApproach(Transform root, Vector3 templePosition)
+        {
+            // A continuous stone walkway leads from the village lane to the open
+            // front arch, making the large nearby pagoda easy to find on foot.
+            Vector3[] points = {
+                new Vector3(1f, GroundHeight(1f, -8f) + 0.02f, -8f),
+                new Vector3(-3.5f, GroundHeight(-3.5f, -4f) + 0.02f, -4f),
+                new Vector3(-6.5f, GroundHeight(-6.5f, 0f) + 0.02f, 0f),
+                new Vector3(-9.5f, GroundHeight(-9.5f, 4.5f) + 0.02f, 4.5f),
+                new Vector3(templePosition.x, GroundHeight(templePosition.x, 9.8f) + 0.02f, 9.8f)
+            };
+            GameObject path = new GameObject("Walkable laterite and sandstone path to the 3D pagoda");
+            path.transform.SetParent(root, false);
+            Mesh mesh = MakeRibbon(points, 3.7f, 0.075f);
+            path.AddComponent<MeshFilter>().sharedMesh = mesh;
+            Material stone = RuntimeMaterial.Create(Color.white, 0.04f);
+            stone.mainTexture = lateriteTexture != null ? lateriteTexture : templeBrickTexture;
+            stone.mainTextureScale = new Vector2(1.0f, 2.5f);
+            path.AddComponent<MeshRenderer>().sharedMaterial = stone;
+            path.AddComponent<MeshCollider>().sharedMesh = mesh;
+
+            // Low edge stones define the route without fencing off the surrounding
+            // ground, so the player can still explore freely around the sanctuary.
+            Color sandstone = new Color(0.72f, 0.52f, 0.33f);
+            for (int i = 1; i < points.Length; i++)
+            {
+                Vector3 direction = points[i] - points[i - 1];
+                direction.y = 0f;
+                if (direction.sqrMagnitude < 0.001f) continue;
+                direction.Normalize();
+                Vector3 side = Vector3.Cross(direction, Vector3.up).normalized;
+                Vector3 center = points[i] + Vector3.up * 0.08f;
+                for (int edge = -1; edge <= 1; edge += 2)
+                {
+                    GameObject border = Primitive(root, "Pagoda walkway sandstone edging", PrimitiveType.Cube,
+                        center + side * (edge * 2.0f), new Vector3(0.38f, 0.16f, 1.15f), sandstone, false);
+                    border.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
+                }
+            }
         }
 
         private static void CreateVistaTree(Transform root, string name, float x, float z, float scale, bool palm)
@@ -1156,13 +1198,16 @@ namespace Eldoria
                 new Color(0.88f, 0.40f, 0.12f), new Color(0.58f, 0.20f, 0.15f),
                 new Color(0.72f, 0.31f, 0.13f), new Color(0.50f, 0.25f, 0.18f)
             };
+            // Keep a few large, truly 3D balloons close enough to the village to
+            // read as moving objects in the player's view. The remaining balloons
+            // drift farther across the temple plain.
             Vector3[] places = {
+                new Vector3(-42f, 0f, 50f), new Vector3(22f, 0f, 57f),
+                new Vector3(66f, 0f, 82f), new Vector3(-83f, 0f, 103f),
                 new Vector3(-105f, 0f, 158f), new Vector3(-54f, 0f, 124f),
                 new Vector3(8f, 0f, 175f), new Vector3(73f, 0f, 132f),
                 new Vector3(125f, 0f, 181f), new Vector3(158f, 0f, 79f),
-                new Vector3(18f, 0f, 78f), new Vector3(-142f, 0f, 93f),
-                new Vector3(-84f, 0f, 207f), new Vector3(43f, 0f, 229f),
-                new Vector3(102f, 0f, 91f), new Vector3(190f, 0f, 151f)
+                new Vector3(-84f, 0f, 207f), new Vector3(102f, 0f, 91f)
             };
             for (int i = 0; i < places.Length; i++)
             {
@@ -1170,8 +1215,8 @@ namespace Eldoria
                 ground.y = GroundHeight(ground.x, ground.z);
                 GameObject balloon = new GameObject("Bagan hot-air balloon " + (i + 1));
                 balloon.transform.SetParent(parent, false);
-                balloon.transform.position = ground + Vector3.up * (25f + (i % 4) * 5.2f);
-                float size = i == 6 ? 1.62f : (i > 8 ? 0.72f : 0.92f);
+                balloon.transform.position = ground + Vector3.up * (i < 4 ? 36f + i * 2.5f : 27f + (i % 4) * 5.2f);
+                float size = i == 1 ? 2.15f : i < 4 ? 1.55f : (i > 8 ? 0.72f : 0.92f);
                 balloon.transform.localScale = Vector3.one * size;
                 Primitive(balloon.transform, "Handwoven balloon envelope", PrimitiveType.Sphere,
                     new Vector3(0f, 2.85f, 0f), new Vector3(2.65f, 3.45f, 2.45f), fabric[i], false);
@@ -1192,7 +1237,9 @@ namespace Eldoria
                         new Color(0.30f, 0.20f, 0.12f), false);
                 }
                 BaganBalloonDrift drift = balloon.AddComponent<BaganBalloonDrift>();
-                drift.Initialize(balloon.transform.position, 0.35f + i * 0.035f, i * 1.37f);
+                float travelRadius = i < 4 ? 15f + i * 1.5f : 8f + (i % 3) * 2f;
+                float driftSpeed = 0.068f + (i % 4) * 0.006f;
+                drift.Initialize(balloon.transform.position, driftSpeed, i * 1.37f, travelRadius);
             }
         }
 
@@ -1480,7 +1527,8 @@ namespace Eldoria
             GameObject lightObject = new GameObject("Sun • day and night"); lightObject.transform.SetParent(transform, false);
             lightObject.transform.rotation = Quaternion.Euler(42f, -35f, 0f);
             sun = lightObject.AddComponent<Light>(); sun.type = LightType.Directional; sun.intensity = 1.15f; sun.color = new Color(1f,0.93f,0.79f); sun.shadows = LightShadows.Soft;
-            Texture2D panorama = Resources.Load<Texture2D>("Environment/BaganSunrisePanorama");
+            Texture2D panorama = Resources.Load<Texture2D>("Environment/BaganSunriseSkyNoBalloons");
+            if (panorama == null) panorama = Resources.Load<Texture2D>("Environment/BaganSunrisePanorama");
             Shader panoramicShader = Shader.Find("Skybox/Panoramic");
             Material savedPanoramaMaterial = Resources.Load<Material>("Environment/BaganPanoramicSky");
             skyMaterial = panorama != null && savedPanoramaMaterial != null
@@ -1584,19 +1632,35 @@ namespace Eldoria
         private Vector3 origin;
         private float speed;
         private float phase;
+        private float travelRadius;
 
-        public void Initialize(Vector3 start, float driftSpeed, float offset)
+        public void Initialize(Vector3 start, float driftSpeed, float offset, float radius)
         {
             origin = start;
             speed = driftSpeed;
             phase = offset;
+            travelRadius = Mathf.Max(1f, radius);
         }
 
         private void Update()
         {
             float t = Time.time * speed + phase;
-            transform.position = origin + new Vector3(Mathf.Sin(t) * 2.8f, Mathf.Sin(t * 0.65f) * 0.65f, Mathf.Cos(t * 0.72f) * 1.8f);
-            transform.rotation = Quaternion.Euler(Mathf.Sin(t * 0.7f) * 1.5f, Mathf.Sin(t * 0.35f) * 3.2f, Mathf.Cos(t * 0.6f) * 1.2f);
+            float zSwing = travelRadius * 0.42f;
+            transform.position = origin + new Vector3(
+                Mathf.Sin(t) * travelRadius,
+                Mathf.Sin(t * 0.65f) * 0.72f,
+                Mathf.Cos(t * 0.72f) * zSwing);
+            Vector3 travel = new Vector3(
+                Mathf.Cos(t) * speed * travelRadius,
+                0f,
+                -Mathf.Sin(t * 0.72f) * speed * 0.72f * zSwing);
+            Quaternion facing = travel.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(travel.normalized, Vector3.up)
+                : Quaternion.identity;
+            transform.rotation = facing * Quaternion.Euler(
+                Mathf.Sin(t * 0.7f) * 1.2f,
+                0f,
+                Mathf.Cos(t * 0.6f) * 1.0f);
         }
     }
 }
